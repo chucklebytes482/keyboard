@@ -1863,8 +1863,9 @@ class ExampleRobolectricTest {
         assertEquals(setOf("e1"), lastDeletedEntries)
 
         // 3. Custom folder: ikon ubah nama langsung membuka dialog, tanpa "Move" dan "Delete Folder"
+        composeRule.mainClock.autoAdvance = false
         composeRule.onNodeWithTag("folder_rename_FolderKosong").performClick()
-        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(500L)
         assertTrue(composeRule.onAllNodesWithText("Rename Folder").fetchSemanticsNodes().isNotEmpty())
         assertTrue(composeRule.onAllNodesWithText("Move").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("folder_delete_FolderKosong").fetchSemanticsNodes().isEmpty())
