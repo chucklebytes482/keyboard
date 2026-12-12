@@ -229,6 +229,6 @@
     <string name="create_subfolder">Buat Subfolder</string>
     <string name="subfolder_name_hint">Nama subfolder</string>
     <string name="move_selected">Pindahkan yang dipilih</string>
-    <string name="move_to_subfolder">Pindahkan ke subfolder</string>
+    <string name="move_to_subfolder">Pindahkan ke folder</string>
     <string name="no_subfolder_yet">Belum ada subfolder di folder ini. Buat dulu dari tombol Subfolder.</string>
 </resources>

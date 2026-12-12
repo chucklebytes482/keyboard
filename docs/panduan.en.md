@@ -19,8 +19,8 @@ Keyboard is a light, fast Android keyboard. It has a Ctrl key on the bottom row,
 ## Personal dictionary
 
 - Seven main folders always appear at the top: pwd, env, totp, phrs, num, snip, and tmp. Main folders cannot be renamed or deleted.
-- The pwd and snip folders can have subfolders. Open pwd or snip, tap Subfolder, then enter a name. Long-press entries in the main folder to select them, tap the move icon, then pick a target subfolder. Entries in a subfolder show when that subfolder is open and during search.
-- Subfolders cannot be renamed. Deleting a subfolder moves its entries to tmp, and they can be restored to their main folder (pwd or snip).
+- The pwd and snip folders can have subfolders. Open pwd or snip, tap Subfolder, then enter a name. Long-press entries to select them, tap the move icon, then pick a target folder: another subfolder or back to the main folder. Entries in a subfolder show when that subfolder is open and during search.
+- Subfolders can be renamed from the menu on their card. Deleting a subfolder moves its entries to tmp, and they can be restored to their main folder (pwd or snip).
 - Deleting an entry moves it to tmp. You can restore it from there. Entries in tmp are deleted automatically 7 days after they arrive.
 - Word suggestions appear after you type at least 3 characters.
 - Suggestions up to 15 characters show on one line. Suggestions longer than 20 characters show the first 10 characters on the first line, then … and the last 8 characters on the second line. The inserted text is always complete.

@@ -159,13 +159,13 @@ fun DictionaryScreen(
         }
     }
 
-    // Subfolder pwd/snip hanya bisa dipindah ke subfolder lain di folder utama yang sama. Tidak saat mencari.
+    // Entri di subfolder pwd/snip bisa dipindah ke subfolder lain atau kembali ke folder utama yang sama. Tidak saat mencari.
     val canMoveHere = currentMainFolder in SettingsRepository.SUBFOLDER_PARENTS && !isSearching
     val moveTargets = remember(allOrderedFolders, currentFolderPath, currentMainFolder, canMoveHere) {
         if (canMoveHere) {
-            allOrderedFolders.filter {
-                SettingsRepository.parentFolderOf(it) == currentMainFolder && it != currentFolderPath
-            }
+            (listOf(currentMainFolder) + allOrderedFolders.filter {
+                SettingsRepository.parentFolderOf(it) == currentMainFolder
+            }).filter { it != currentFolderPath }
         } else {
             emptyList()
         }
@@ -417,7 +417,6 @@ fun DictionaryScreen(
                     val isSelected = !isPrimary && folderName in selectedFolderPaths
                     FolderRowCard(
                         folderName = folderName,
-                        canRename = SettingsRepository.splitSubfolderPath(folderName) == null,
                         label = if (isSearching) folderName else (SettingsRepository.splitSubfolderPath(folderName)?.second ?: folderName),
                         entryCount = entryCount,
                         selectionMode = selectionMode,
@@ -600,15 +599,21 @@ fun DictionaryScreen(
     renamingFolderPath?.let { targetOldPath ->
         FolderNameDialog(
             title = stringResource(R.string.rename_folder),
-            initialValue = targetOldPath,
+            initialValue = SettingsRepository.splitSubfolderPath(targetOldPath)?.second ?: targetOldPath,
             confirmLabel = stringResource(R.string.save),
             hint = stringResource(R.string.folder_new_name_hint),
             onDismiss = { renamingFolderPath = null },
             onConfirm = { newName ->
                 onRenameFolder(targetOldPath, newName)
-                val normalizedNew = SettingsRepository.normalizeFolderPath(newName)
-                if (currentFolderPath == targetOldPath && normalizedNew.isNotEmpty()) {
-                    currentFolderPath = normalizedNew
+                if (currentFolderPath == targetOldPath) {
+                    // Subfolder yang sedang dibuka: ikuti nama barunya di bawah induk yang sama.
+                    val parent = SettingsRepository.parentFolderOf(targetOldPath)
+                    val newPath = if (parent.isNotEmpty()) {
+                        SettingsRepository.subfolderPath(parent, SettingsRepository.subfolderNameFromInput(parent, newName))
+                    } else {
+                        SettingsRepository.normalizeFolderPath(newName)
+                    }
+                    if (newPath.isNotEmpty()) currentFolderPath = newPath
                 }
                 renamingFolderPath = null
             }
@@ -810,7 +815,6 @@ private fun FolderRowCard(
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onRename: () -> Unit,
-    canRename: Boolean = true,
     label: String = folderName
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -887,7 +891,7 @@ private fun FolderRowCard(
                 )
             }
 
-            if (!selectionMode && !isPrimary && canRename) {
+            if (!selectionMode && !isPrimary) {
                 Box {
                     IconButton(
                         onClick = { menuExpanded = true },

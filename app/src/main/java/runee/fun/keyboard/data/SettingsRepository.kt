@@ -376,7 +376,10 @@ class SettingsRepository(
      * Mengembalikan jumlah entri yang pindah.
      */
     suspend fun moveEntriesToSubfolder(entryIds: Set<String>, targetPath: String): Int {
-        val (parent, name) = splitSubfolderPath(targetPath) ?: return 0
+        // Target "pwd" atau "snip" (tanpa nama) = keluarkan entri dari subfolder ke folder utama.
+        val (parent, name) = splitSubfolderPath(targetPath)
+            ?: normalizeFolderPath(targetPath).takeIf { it in SUBFOLDER_PARENTS }?.let { it to "" }
+            ?: return 0
         if (entryIds.isEmpty()) return 0
         val now = System.currentTimeMillis()
         var moved = 0
@@ -392,7 +395,7 @@ class SettingsRepository(
             }
             if (moved == 0) return@edit
             val folders = normalizeOrderedFolders(
-                parseFolderList(prefs[Keys.FOLDERS_JSON]) + subfolderPath(parent, name),
+                parseFolderList(prefs[Keys.FOLDERS_JSON]) + listOfNotNull(subfolderPath(parent, name).takeIf { it.isNotEmpty() }),
                 updated
             )
             prefs[Keys.DICTIONARY_JSON] = dictListAdapter.toJson(updated)
@@ -402,9 +405,45 @@ class SettingsRepository(
         return moved
     }
 
+    /** Ganti nama subfolder "pwd/Lama" menjadi [newNameOrPath] (nama baru, atau "pwd/Nama baru"). Nama yang sama dengan folder lain di induk itu digabung. */
+    private suspend fun renameSubfolder(parent: String, oldName: String, newNameOrPath: String) {
+        val newName = subfolderNameFromInput(parent, newNameOrPath)
+        if (newName.isEmpty() || newName == oldName) return
+        val oldPath = subfolderPath(parent, oldName)
+        val newPath = subfolderPath(parent, newName)
+        val now = System.currentTimeMillis()
+        dataStore.edit { prefs ->
+            val currentEntries = parseDictionaryList(prefs[Keys.DICTIONARY_JSON])
+            val currentFolders = normalizeOrderedFolders(
+                explicitFolders = parseFolderList(prefs[Keys.FOLDERS_JSON]),
+                entries = currentEntries
+            )
+            val updatedEntries = currentEntries.map { entry ->
+                if (!entry.deleted && normalizeFolderPath(entry.folder) == parent &&
+                    entry.subfolder.equals(oldName, ignoreCase = true)
+                ) {
+                    entry.copy(subfolder = newName, updatedAtMillis = now)
+                } else {
+                    entry
+                }
+            }
+            val folderExists = currentFolders.any { it.equals(oldPath, ignoreCase = true) }
+            if (!folderExists && updatedEntries == currentEntries) return@edit
+            val renamedFolders = currentFolders.map { path ->
+                if (path.equals(oldPath, ignoreCase = true)) newPath else path
+            }
+            val finalFolders = normalizeOrderedFolders(renamedFolders, updatedEntries)
+            prefs[Keys.DICTIONARY_JSON] = dictListAdapter.toJson(updatedEntries)
+            prefs[Keys.FOLDERS_JSON] = stringListAdapter.toJson(finalFolders)
+            prefs[Keys.PENDING_CHANGES] = true
+        }
+    }
+
     suspend fun renameFolder(oldPath: String, newNameOrPath: String) {
-        // Subfolder tidak bisa diganti nama.
-        if (splitSubfolderPath(oldPath) != null) return
+        splitSubfolderPath(oldPath)?.let { (parent, oldName) ->
+            renameSubfolder(parent, oldName, newNameOrPath)
+            return
+        }
         val normOld = normalizeFolderPath(oldPath)
         if (normOld.isEmpty() || isPrimaryFolder(normOld)) return
         val normNew = normalizeFolderPath(newNameOrPath)
@@ -1020,15 +1059,20 @@ class SettingsRepository(
             else entry.copy(folder = folder, subfolder = subfolder)
         }
 
-        /** Entri aktif di folder [parent] yang boleh dipindah ke subfolder [name]. */
+        /** Entri aktif di folder [parent] yang boleh pindah ke subfolder [name]. Nama kosong = folder utama [parent]. */
         fun movableToSubfolder(entry: PersonalDictionaryEntry, parent: String, name: String): Boolean {
             val normParent = normalizeFolderPath(parent)
             val normName = normalizeSubfolderName(name)
             return !entry.deleted &&
                 normParent in SUBFOLDER_PARENTS &&
-                normName.isNotEmpty() &&
                 normalizeFolderPath(entry.folder) == normParent &&
                 !entry.subfolder.equals(normName, ignoreCase = true)
+        }
+
+        /** Nama subfolder baru dari input: boleh berupa nama saja atau jalur "induk/Nama" dengan induk yang sama. */
+        fun subfolderNameFromInput(parent: String, input: String): String {
+            val fromPath = splitSubfolderPath(input)?.takeIf { it.first == normalizeFolderPath(parent) }?.second
+            return normalizeSubfolderName(fromPath ?: input)
         }
 
         fun normalizeFolderPath(raw: String?): String {

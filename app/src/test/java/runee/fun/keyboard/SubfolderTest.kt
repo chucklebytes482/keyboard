@@ -110,6 +110,22 @@ class SubfolderTest {
     }
 
     @Test
+    fun subfolderEntryCanMoveBackToMainFolder() {
+        // Nama kosong = folder utama: hanya entri yang ada di subfolder yang boleh pindah ke sana.
+        assertTrue(SettingsRepository.movableToSubfolder(entry("9", pwd, "Bank"), pwd, ""))
+        assertFalse(SettingsRepository.movableToSubfolder(entry("8", pwd), pwd, ""))
+        assertFalse(SettingsRepository.movableToSubfolder(entry("10", pwd, "Bank", deleted = true), pwd, ""))
+    }
+
+    @Test
+    fun subfolderNameFromInputAcceptsNameOrSamePathOnly() {
+        assertEquals("Kas", SettingsRepository.subfolderNameFromInput(pwd, "Kas"))
+        assertEquals("Kas", SettingsRepository.subfolderNameFromInput(pwd, "pwd/Kas"))
+        assertEquals("snip Kas", SettingsRepository.subfolderNameFromInput(pwd, "snip/Kas"))
+        assertEquals("", SettingsRepository.subfolderNameFromInput(pwd, "  "))
+    }
+
+    @Test
     fun descendantCheckUsesWholeFolderPath() {
         assertTrue(SettingsRepository.isSameOrDescendantFolder("pwd", "pwd"))
         assertTrue(SettingsRepository.isSameOrDescendantFolder("pwd/Bank", "pwd"))
@@ -196,6 +212,35 @@ class SubfolderTest {
             assertEquals("Bank", list.single { it.id == "a" }.subfolder)
             assertEquals("", list.single { it.id == "b" }.subfolder)
             assertEquals("", list.single { it.id == "c" }.subfolder)
+        }
+
+        @Test
+        fun renameSubfolderUpdatesEntriesAndFolders() = runTest {
+            val repo = newRepository(
+                """[{"id":"a","word":"Satu","folder":"pwd","shortcut":"sa","subfolder":"Bank","updatedAtMillis":1}]"""
+            )
+            repo.renameFolder("pwd/Bank", "pwd/Kas")
+            val saved = repo.dictionaryFlow.first().single { it.id == "a" }
+            assertEquals(pwd, saved.folder)
+            assertEquals("Kas", saved.subfolder)
+            val folders = repo.foldersFlow.first()
+            assertTrue("pwd/Kas" in folders)
+            assertFalse("pwd/Bank" in folders)
+
+            repo.renameFolder("pwd/Kas", "Simpanan")
+            assertEquals("Simpanan", repo.dictionaryFlow.first().single { it.id == "a" }.subfolder)
+            assertTrue("pwd/Simpanan" in repo.foldersFlow.first())
+        }
+
+        @Test
+        fun moveBackToMainFolderClearsSubfolder() = runTest {
+            val repo = newRepository(
+                """[{"id":"a","word":"Satu","folder":"pwd","shortcut":"sa","subfolder":"Bank","updatedAtMillis":1}]"""
+            )
+            assertEquals(1, repo.moveEntriesToSubfolder(setOf("a"), pwd))
+            val saved = repo.dictionaryFlow.first().single { it.id == "a" }
+            assertEquals(pwd, saved.folder)
+            assertEquals("", saved.subfolder)
         }
 
         @Test

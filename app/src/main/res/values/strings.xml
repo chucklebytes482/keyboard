@@ -228,6 +228,6 @@
     <string name="create_subfolder">Create Subfolder</string>
     <string name="subfolder_name_hint">Subfolder name</string>
     <string name="move_selected">Move selected</string>
-    <string name="move_to_subfolder">Move to subfolder</string>
+    <string name="move_to_subfolder">Move to folder</string>
     <string name="no_subfolder_yet">No subfolder here yet. Create one first with the Subfolder button.</string>
 </resources>
