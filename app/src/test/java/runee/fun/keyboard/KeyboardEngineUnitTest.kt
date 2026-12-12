@@ -801,7 +801,7 @@ class KeyboardEngineUnitTest {
             entries = emptyList()
         )
         assertEquals(
-            listOf("totp", "env", "pwd", "phrs", "num", "snip", "tmp", "Kerja"),
+            listOf("snip", "pwd", "phrs", "num", "totp", "env", "tmp", "Kerja"),
             ordered
         )
     }

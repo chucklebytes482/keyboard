@@ -820,12 +820,12 @@ class SettingsRepository(
         }
 
         val PRIMARY_FOLDERS: List<String> = listOf(
-            FOLDER_A2F,
-            FOLDER_ENV,
+            FOLDER_BALASAN_CEPAT,
             FOLDER_KATA_SANDI,
             FOLDER_PHRS,
             FOLDER_NOMOR,
-            FOLDER_BALASAN_CEPAT,
+            FOLDER_A2F,
+            FOLDER_ENV,
             FOLDER_SAMPAH
         )
 
@@ -1107,7 +1107,7 @@ class SettingsRepository(
         /**
          * Preserves ordered single-level folder list (no subfolders):
          * - 7 permanent primary folders pinned at top in exact order (kode folder):
-         *   totp, env, pwd, phrs, num, snip, tmp.
+         *   snip, pwd, phrs, num, totp, env, tmp.
          * - All other custom folders preserve existing order (newest-first on creation).
          */
         fun normalizeOrderedFolders(

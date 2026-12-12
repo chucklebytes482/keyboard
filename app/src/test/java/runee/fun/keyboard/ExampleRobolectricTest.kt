@@ -1471,16 +1471,18 @@ class ExampleRobolectricTest {
         val nomorBounds = composeRule.onNodeWithTag("folder_item_num").fetchSemanticsNode().boundsInRoot
         val frasaBounds = composeRule.onNodeWithTag("folder_item_phrs").fetchSemanticsNode().boundsInRoot
         val sandiBounds = composeRule.onNodeWithTag("folder_item_pwd").fetchSemanticsNode().boundsInRoot
+        val a2fBounds = composeRule.onNodeWithTag("folder_item_totp").fetchSemanticsNode().boundsInRoot
         val envBounds = composeRule.onNodeWithTag("folder_item_env").fetchSemanticsNode().boundsInRoot
         val balasanBounds = composeRule.onNodeWithTag("folder_item_snip").fetchSemanticsNode().boundsInRoot
         val kerjaBounds = composeRule.onNodeWithTag("folder_item_Kerja").fetchSemanticsNode().boundsInRoot
         val rootEntryBounds = composeRule.onNodeWithTag("dictionary_item_e_root").fetchSemanticsNode().boundsInRoot
 
-        assertTrue("env must be above pwd", envBounds.bottom <= sandiBounds.top + 1f)
+        assertTrue("snip must be above pwd", balasanBounds.bottom <= sandiBounds.top + 1f)
         assertTrue("pwd must be above phrs", sandiBounds.bottom <= frasaBounds.top + 1f)
         assertTrue("phrs must be above num", frasaBounds.bottom <= nomorBounds.top + 1f)
-        assertTrue("num must be above snip", nomorBounds.bottom <= balasanBounds.top + 1f)
-        assertTrue("snip must be above custom folders", balasanBounds.bottom <= kerjaBounds.top + 1f)
+        assertTrue("num must be above totp", nomorBounds.bottom <= a2fBounds.top + 1f)
+        assertTrue("totp must be above env", a2fBounds.bottom <= envBounds.top + 1f)
+        assertTrue("env must be above custom folders", envBounds.bottom <= kerjaBounds.top + 1f)
         assertTrue("Custom folders must be above unfoldered entries", kerjaBounds.bottom <= rootEntryBounds.top + 1f)
 
         // None of the primary folders show a 3-dot menu
