@@ -126,6 +126,20 @@ class MainViewModel(
         }
     }
 
+    /** Simpan batch kata sandi dari generator. Hasilnya (tersimpan, dilewati) dikirim sebagai pesan. */
+    fun saveGeneratedPasswords(words: List<String>, folder: String) {
+        viewModelScope.launch {
+            runCatching {
+                // Bahasa sama dengan default dialog entri baru.
+                settingsRepository.upsertGeneratedPasswords(words, folder, language = "id-ID")
+            }.onSuccess { (saved, skipped) ->
+                messages.trySend(KeyboardApp.getString(R.string.generator_saved_result, saved, skipped))
+            }.onFailure {
+                messages.trySend(it.message ?: KeyboardApp.getString(R.string.entry_not_saved))
+            }
+        }
+    }
+
     fun regenerateDictionaryShortcuts() {
         viewModelScope.launch {
             runCatching {

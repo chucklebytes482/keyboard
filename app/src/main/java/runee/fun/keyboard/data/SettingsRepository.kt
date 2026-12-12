@@ -335,6 +335,76 @@ class SettingsRepository(
         }
     }
 
+    /**
+     * Simpan kata sandi hasil generator dalam satu tulis. Kata yang sudah ada di folder tujuan dilewati.
+     * Mengembalikan pasangan (jumlah tersimpan, jumlah dilewati). Jika ada kesalahan, tidak ada yang tersimpan.
+     */
+    suspend fun upsertGeneratedPasswords(
+        words: List<String>,
+        folder: String,
+        language: String
+    ): Pair<Int, Int> {
+        val now = System.currentTimeMillis()
+        val requestedSubfolder = splitSubfolderPath(folder)
+        val targetFolder = requestedSubfolder?.first ?: normalizeFolderPath(folder)
+        val targetSubfolder = requestedSubfolder?.second.orEmpty()
+        require(acceptsGeneratedPasswords(targetFolder)) { KeyboardApp.getString(R.string.err_generator_folder) }
+        var saved = 0
+        var skipped = 0
+        dataStore.edit { prefs ->
+            val current = parseDictionaryList(prefs[Keys.DICTIONARY_JSON])
+            // Kunci duplikat dihitung sama seperti upsertDictionaryEntry: entri aktif di luar tmp.
+            val seen = current
+                .filter { !it.deleted && normalizeFolderPath(it.folder) != FOLDER_SAMPAH }
+                .mapTo(HashSet()) { duplicateKey(it.word, it.folder) }
+            val fresh = mutableListOf<PersonalDictionaryEntry>()
+            for (raw in words) {
+                val word = raw.trim()
+                require(word.isNotEmpty()) { KeyboardApp.getString(R.string.err_word_required) }
+                if (targetFolder == FOLDER_KATA_SANDI) {
+                    require(word.codePointCount(0, word.length) >= MIN_KATA_SANDI_CHARS) {
+                        KeyboardApp.getString(R.string.err_password_min, MIN_KATA_SANDI_CHARS)
+                    }
+                }
+                if (!seen.add(duplicateKey(word, targetFolder))) {
+                    skipped++
+                    continue
+                }
+                fresh += PersonalDictionaryEntry(
+                    id = UUID.randomUUID().toString().take(12),
+                    word = word,
+                    // Pwd memakai pintasan otomatis (pwd + huruf awal); folder lain tidak punya pintasan wajib.
+                    shortcut = if (isShortcutLockedFolder(targetFolder)) autoShortcut(targetFolder, word) else "",
+                    folder = targetFolder,
+                    language = language,
+                    updatedAtMillis = now,
+                    deleted = false,
+                    secretCipher = "",
+                    trashedFrom = "",
+                    subfolder = targetSubfolder
+                )
+            }
+            if (fresh.isNotEmpty()) {
+                val updatedList = current + fresh
+                prefs[Keys.DICTIONARY_JSON] = dictListAdapter.toJson(updatedList)
+                val folderNames = buildList {
+                    add(targetFolder)
+                    if (targetSubfolder.isNotEmpty()) add(subfolderPath(targetFolder, targetSubfolder))
+                }
+                prefs[Keys.FOLDERS_JSON] = stringListAdapter.toJson(
+                    prependFoldersToStorage(
+                        existingFolders = parseFolderList(prefs[Keys.FOLDERS_JSON]),
+                        newFolderPaths = folderNames,
+                        entries = updatedList
+                    )
+                )
+                prefs[Keys.PENDING_CHANGES] = true
+                saved = fresh.size
+            }
+        }
+        return saved to skipped
+    }
+
     suspend fun createFolder(folderPath: String) {
         val normalized = normalizeFolderPath(folderPath)
         if (normalized.isEmpty()) return
@@ -944,6 +1014,13 @@ class SettingsRepository(
 
         /** Folder dengan pintasan otomatis yang tidak bisa diedit langsung. */
         fun isShortcutLockedFolder(folder: String): Boolean = normalizeFolderPath(folder) in AUTO_SHORTCUT_FOLDERS
+
+        /**
+         * Folder yang boleh menerima kata sandi dari generator: pwd, snip, folder kustom, dan subfolder pwd/snip.
+         * Tidak untuk totp, env, phrs, num (format khusus) dan tmp (sampah).
+         */
+        fun acceptsGeneratedPasswords(folder: String): Boolean =
+            normalizeFolderPath(folder) !in setOf(FOLDER_A2F, FOLDER_ENV, FOLDER_PHRS, FOLDER_NOMOR, FOLDER_SAMPAH)
 
         /** Kunci pembanding duplikat. A2F dan env pakai email + website; entri lain pakai kata. */
         private fun duplicateKey(word: String, folder: String): String {

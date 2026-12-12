@@ -330,6 +330,9 @@ private fun KeyboardNavHost(
                 },
                 onMoveEntriesToSubfolder = { entryIds, target ->
                     mainViewModel.moveDictionaryEntriesToSubfolder(entryIds, target)
+                },
+                onSaveGeneratedPasswords = { words, folder ->
+                    mainViewModel.saveGeneratedPasswords(words, folder)
                 }
             )
         }

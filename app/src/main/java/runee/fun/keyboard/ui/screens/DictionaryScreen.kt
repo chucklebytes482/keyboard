@@ -42,6 +42,8 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
@@ -102,6 +104,7 @@ fun DictionaryScreen(
     onDeleteItems: (entryIds: Set<String>, folderPaths: Set<String>) -> Unit = { _, _ -> },
     onCreateSubfolder: (parentPath: String, name: String) -> Unit = { _, _ -> },
     onMoveEntriesToSubfolder: (entryIds: Set<String>, targetPath: String) -> Unit = { _, _ -> },
+    onSaveGeneratedPasswords: (words: List<String>, folder: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -117,6 +120,7 @@ fun DictionaryScreen(
     var showNewFolderDialog by remember { mutableStateOf(false) }
     var showNewSubfolderDialog by remember { mutableStateOf(false) }
     var showMoveDialog by remember { mutableStateOf(false) }
+    var showGeneratorDialog by remember { mutableStateOf(false) }
     var renamingFolderPath by remember { mutableStateOf<String?>(null) }
     var deleteRequest by remember { mutableStateOf<Pair<Set<String>, Set<String>>?>(null) }
     // Frasa yang sedang dilihat: judul (kata pertama) + frasa penuh. Null jika dialog tertutup.
@@ -171,6 +175,11 @@ fun DictionaryScreen(
         }
     }
     val moveAction: (() -> Unit)? = if (canMoveHere) ({ showMoveDialog = true }) else null
+
+    // Folder tujuan generator kata sandi: folder umum dan subfolder, tanpa totp, env, phrs, num, dan tmp.
+    val generatorTargets = remember(allOrderedFolders) {
+        allOrderedFolders.filter { SettingsRepository.acceptsGeneratedPasswords(it) }
+    }
 
     // Entries visible in current folder (or global search across all folders), shortcut-bearing entries first.
     // Entri A2F/Kredensial dengan website diurutkan menurut domain utama (google.com -> "google"), lalu kata.
@@ -334,14 +343,16 @@ fun DictionaryScreen(
                             OutlinedButton(
                                 onClick = { showNewFolderDialog = true },
                                 shape = RoundedCornerShape(14.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                contentPadding = PaddingValues(0.dp),
                                 modifier = Modifier
-                                    .height(48.dp)
+                                    .size(48.dp)
                                     .testTag("add_folder_button")
                             ) {
-                                Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.folder))
+                                Icon(
+                                    Icons.Default.CreateNewFolder,
+                                    contentDescription = stringResource(R.string.folder),
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
                         }
 
@@ -349,28 +360,49 @@ fun DictionaryScreen(
                             OutlinedButton(
                                 onClick = { showNewSubfolderDialog = true },
                                 shape = RoundedCornerShape(14.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                contentPadding = PaddingValues(0.dp),
                                 modifier = Modifier
-                                    .height(48.dp)
+                                    .size(48.dp)
                                     .testTag("add_subfolder_button")
                             ) {
-                                Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.subfolder))
+                                Icon(
+                                    Icons.Default.FolderOpen,
+                                    contentDescription = stringResource(R.string.subfolder),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        if (currentFolderPath == SettingsRepository.FOLDER_KATA_SANDI) {
+                            OutlinedButton(
+                                onClick = { showGeneratorDialog = true },
+                                shape = RoundedCornerShape(14.dp),
+                                contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("add_generator_button")
+                            ) {
+                                Icon(
+                                    Icons.Default.Shuffle,
+                                    contentDescription = stringResource(R.string.password_generator),
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
                         }
 
                         if (!inTrashFolder) Button(
                             onClick = { showAddDialog = true },
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                            contentPadding = PaddingValues(0.dp),
                             modifier = Modifier
-                                .height(48.dp)
+                                .size(48.dp)
                                 .testTag("add_dictionary_button")
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.word))
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = stringResource(R.string.word),
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
                 }
@@ -583,6 +615,17 @@ fun DictionaryScreen(
                 onMoveEntriesToSubfolder(selectedEntryIds, targetPath)
                 showMoveDialog = false
                 clearSelection()
+            }
+        )
+    }
+
+    if (showGeneratorDialog) {
+        PasswordGeneratorDialog(
+            folderOptions = generatorTargets,
+            onDismiss = { showGeneratorDialog = false },
+            onSave = { folder, words ->
+                onSaveGeneratedPasswords(words, folder)
+                showGeneratorDialog = false
             }
         )
     }
