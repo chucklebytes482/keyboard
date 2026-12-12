@@ -110,6 +110,8 @@ fun DictionaryScreen(
     val context = LocalContext.current
     var dictSearchQuery by rememberSaveable { mutableStateOf("") }
     var currentFolderPath by rememberSaveable { mutableStateOf("") }
+    // Subfolder yang dibuka dari tmp ("pwd/Nama"); kosong berarti tmp root. Hanya dipakai saat di tmp.
+    var trashFolderOrigin by rememberSaveable { mutableStateOf("") }
 
     var selectionMode by remember { mutableStateOf(false) }
     var selectedEntryIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -135,6 +137,9 @@ fun DictionaryScreen(
     BackHandler(enabled = selectionMode || currentFolderPath.isNotEmpty()) {
         when {
             selectionMode -> clearSelection()
+            trashFolderOrigin.isNotEmpty() -> {
+                trashFolderOrigin = ""
+            }
             currentFolderPath.isNotEmpty() -> {
                 currentFolderPath = SettingsRepository.parentFolderOf(currentFolderPath)
             }
@@ -148,6 +153,28 @@ fun DictionaryScreen(
         dictionary.filter { !it.deleted }
     }
     val inTrashFolder = currentFolderPath == SettingsRepository.FOLDER_SAMPAH
+
+    // Subfolder yang dihapus tampil sebagai kartu di tmp: jalur asalnya "pwd/Nama" di trashedFrom.
+    val trashedSubfolders = remember(activeEntriesAll) {
+        activeEntriesAll
+            .filter { SettingsRepository.normalizeFolderPath(it.folder) == SettingsRepository.FOLDER_SAMPAH }
+            .map { SettingsRepository.normalizeFolderListItem(it.trashedFrom) }
+            .filter { SettingsRepository.splitSubfolderPath(it) != null }
+            .distinct()
+            .sorted()
+    }
+    val inTrashRoot = inTrashFolder && trashFolderOrigin.isEmpty()
+    val trashCards = if (inTrashRoot && dictSearchQuery.isBlank()) trashedSubfolders else emptyList()
+    val openTrashCount = if (trashFolderOrigin.isNotEmpty()) activeEntriesAll.count { trashedFromOrigin(it, trashFolderOrigin) } else 0
+
+    // Subfolder tmp yang dibuka lalu kosong (semua isinya dipulihkan): kembali ke tmp.
+    LaunchedEffect(trashFolderOrigin, openTrashCount) {
+        if (trashFolderOrigin.isNotEmpty() && openTrashCount == 0) trashFolderOrigin = ""
+    }
+    // Keluar dari tmp menutup subfolder Sampah yang sedang dibuka.
+    LaunchedEffect(currentFolderPath) {
+        if (currentFolderPath != SettingsRepository.FOLDER_SAMPAH) trashFolderOrigin = ""
+    }
     // Folder utama dari jalur yang sedang dibuka: "pwd/Nama" -> "pwd", selain itu sama dengan dirinya sendiri.
     val currentMainFolder = mainFolderOf(currentFolderPath)
 
@@ -202,10 +229,16 @@ fun DictionaryScreen(
                         )
                 }
                 .sortedWith(comparator)
+        } else if (inTrashFolder && trashFolderOrigin.isNotEmpty()) {
+            // Isi kartu subfolder tmp: hanya entri yang berasal dari jalur itu.
+            activeEntriesAll
+                .filter { trashedFromOrigin(it, trashFolderOrigin) }
+                .sortedWith(comparator)
         } else {
             activeEntriesAll
                 .filter { entry ->
-                    SettingsRepository.entryFolderPath(entry) == currentFolderPath
+                    SettingsRepository.entryFolderPath(entry) == currentFolderPath &&
+                        !(inTrashFolder && trashedFromSubfolder(entry))
                 }
                 .sortedWith(comparator)
         }
@@ -222,8 +255,9 @@ fun DictionaryScreen(
         }
     }
 
-    val selectableFolders = remember(visibleFolders) {
-        visibleFolders.filterNot { SettingsRepository.isPrimaryFolder(it) }
+    // Kartu subfolder tmp ikut bisa dipilih (dan dipulihkan beserta isinya).
+    val selectableFolders = remember(visibleFolders, trashCards) {
+        visibleFolders.filterNot { SettingsRepository.isPrimaryFolder(it) } + trashCards
     }
     val totalCount = activeEntriesAll.size
     val totalSelectedCount = selectedEntryIds.size + selectedFolderPaths.size
@@ -281,6 +315,11 @@ fun DictionaryScreen(
                         onNavigateToFolder = { target ->
                             clearSelection()
                             currentFolderPath = target
+                        },
+                        openSubfolder = trashFolderOrigin,
+                        onOpenParent = {
+                            clearSelection()
+                            trashFolderOrigin = ""
                         }
                     )
                 }
@@ -292,8 +331,12 @@ fun DictionaryScreen(
                         selectedCount = totalSelectedCount,
                         inTrash = inTrashFolder,
                         onRestoreSelected = {
-                            if (selectedEntryIds.isNotEmpty()) {
-                                onRestoreEntries(selectedEntryIds)
+                            // Kartu subfolder yang dipilih ikut dipulihkan beserta seluruh isinya.
+                            val restoreIds = selectedEntryIds + activeEntriesAll
+                                .filter { entry -> selectedFolderPaths.any { trashedFromOrigin(entry, it) } }
+                                .map { it.id }
+                            if (restoreIds.isNotEmpty()) {
+                                onRestoreEntries(restoreIds)
                                 clearSelection()
                             }
                         },
@@ -408,7 +451,7 @@ fun DictionaryScreen(
                 }
             }
 
-            if (visibleFolders.isEmpty() && visibleEntries.isEmpty()) {
+            if (visibleFolders.isEmpty() && visibleEntries.isEmpty() && trashCards.isEmpty()) {
                 item {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
@@ -441,6 +484,34 @@ fun DictionaryScreen(
                     }
                 }
             } else {
+                // 0. Kartu subfolder yang dihapus (tmp root): ketuk untuk membuka isinya, tanpa ganti nama.
+                items(trashCards, key = { "trashcard:$it" }) { origin ->
+                    val isSelected = origin in selectedFolderPaths
+                    FolderRowCard(
+                        folderName = origin,
+                        entryCount = activeEntriesAll.count { trashedFromOrigin(it, origin) },
+                        selectionMode = selectionMode,
+                        selected = isSelected,
+                        renamable = false,
+                        onTap = {
+                            if (selectionMode) {
+                                selectedFolderPaths = if (isSelected) {
+                                    selectedFolderPaths - origin
+                                } else {
+                                    selectedFolderPaths + origin
+                                }
+                            } else {
+                                trashFolderOrigin = origin
+                            }
+                        },
+                        onLongPress = {
+                            selectionMode = true
+                            selectedFolderPaths = selectedFolderPaths + origin
+                        },
+                        onRename = {}
+                    )
+                }
+
                 // 1. Folder rows (Utama: 8 permanent primary folders -> Custom folders newest-first, single-level only)
                 items(visibleFolders, key = { "folder:$it" }) { folderName ->
                     val entryCount = folderEntryCountMap[folderName] ?: 0
@@ -684,6 +755,15 @@ fun DictionaryScreen(
 private fun mainFolderOf(path: String): String =
     SettingsRepository.parentFolderOf(path).ifEmpty { SettingsRepository.normalizeFolderPath(path) }
 
+/** Entri di tmp yang berasal dari jalur [origin] ("pwd/Nama" untuk subfolder, atau folder utama). */
+private fun trashedFromOrigin(entry: PersonalDictionaryEntry, origin: String): Boolean =
+    SettingsRepository.normalizeFolderPath(entry.folder) == SettingsRepository.FOLDER_SAMPAH &&
+        SettingsRepository.normalizeFolderListItem(entry.trashedFrom) == origin
+
+/** Entri di tmp yang berasal dari subfolder: hanya tampil lewat kartu subfolder-nya. */
+private fun trashedFromSubfolder(entry: PersonalDictionaryEntry): Boolean =
+    SettingsRepository.splitSubfolderPath(SettingsRepository.normalizeFolderListItem(entry.trashedFrom)) != null
+
 /** Entri masuk folder [folderPath]. Folder utama mencakup entri di subfolder-nya; subfolder hanya isinya sendiri. */
 private fun entryInFolder(entry: PersonalDictionaryEntry, folderPath: String): Boolean =
     if (SettingsRepository.splitSubfolderPath(folderPath) != null) {
@@ -695,7 +775,9 @@ private fun entryInFolder(entry: PersonalDictionaryEntry, folderPath: String): B
 @Composable
 private fun FolderBreadcrumbBar(
     currentFolderPath: String,
-    onNavigateToFolder: (String) -> Unit
+    onNavigateToFolder: (String) -> Unit,
+    openSubfolder: String = "",
+    onOpenParent: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier
@@ -739,13 +821,38 @@ private fun FolderBreadcrumbBar(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(16.dp)
         )
+        if (openSubfolder.isNotEmpty()) {
+            // Di dalam kartu subfolder tmp: "tmp" bisa diketuk untuk kembali ke daftar tmp.
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onOpenParent() }
+                    .testTag("breadcrumb_trash_parent")
+            ) {
+                Text(
+                    text = currentFolderPath,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+        }
         Surface(
             shape = RoundedCornerShape(10.dp),
             color = MaterialTheme.colorScheme.primaryContainer,
             modifier = Modifier.clip(RoundedCornerShape(10.dp))
         ) {
             Text(
-                text = currentFolderPath,
+                text = openSubfolder.ifEmpty { currentFolderPath },
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
@@ -857,7 +964,8 @@ private fun FolderRowCard(
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onRename: () -> Unit,
-    label: String = folderName
+    label: String = folderName,
+    renamable: Boolean = true
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val isPrimary = SettingsRepository.isPrimaryFolder(folderName)
@@ -933,7 +1041,7 @@ private fun FolderRowCard(
                 )
             }
 
-            if (!selectionMode && !isPrimary) {
+            if (!selectionMode && !isPrimary && renamable) {
                 Box {
                     IconButton(
                         onClick = { menuExpanded = true },
