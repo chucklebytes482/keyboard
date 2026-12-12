@@ -10,7 +10,6 @@
     <string name="guide_icon_meanings">Guide &amp; Icon Meanings</string>
     <string name="open_guide_website">Open Online Guide</string>
     <string name="try_typing">Try typing here</string>
-    <string name="text_selection_hint">Type, touch and hold, then select text</string>
     <string name="personal_dictionary">Personal Dictionary</string>
     <string name="open_personal_dictionary">Open Personal Dictionary</string>
     <string name="dictionary_counts">Words: %1$d • Shortcuts: %2$d</string>
@@ -24,7 +23,6 @@
     <string name="back_to_settings">Back to Settings</string>
 
     <!-- Kamus Pribadi -->
-    <string name="dictionary_search_placeholder">Search words, shortcuts, or folders...</string>
     <string name="search_dictionary">Search dictionary</string>
     <string name="clear_dictionary_search">Clear dictionary search</string>
     <string name="dict_summary">%1$s words • %2$s folders</string>

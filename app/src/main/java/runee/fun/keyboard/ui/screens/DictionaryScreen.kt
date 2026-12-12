@@ -238,7 +238,6 @@ fun DictionaryScreen(
                 OutlinedTextField(
                     value = dictSearchQuery,
                     onValueChange = { dictSearchQuery = it },
-                    placeholder = { Text(stringResource(R.string.dictionary_search_placeholder)) },
                     leadingIcon = {
                         Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search_dictionary))
                     },

@@ -253,7 +253,6 @@ fun SettingsScreen(
                         value = testInput,
                         onValueChange = { testInput = it },
                         label = { Text(stringResource(R.string.try_typing)) },
-                        placeholder = { Text(stringResource(R.string.text_selection_hint)) },
                         minLines = 3,
                         maxLines = 6,
                         modifier = Modifier

@@ -11,7 +11,6 @@
     <string name="guide_icon_meanings">Panduan &amp; Arti Ikon</string>
     <string name="open_guide_website">Buka Web Panduan</string>
     <string name="try_typing">Coba ketik di sini</string>
-    <string name="text_selection_hint">Ketik, tekan lama, lalu pilih teks</string>
     <string name="personal_dictionary">Kamus Pribadi</string>
     <string name="open_personal_dictionary">Buka Kamus Pribadi</string>
     <string name="dictionary_counts">%1$d kata • %2$d pintasan</string>
@@ -25,7 +24,6 @@
     <string name="back_to_settings">Kembali ke Setelan</string>
 
     <!-- Kamus Pribadi -->
-    <string name="dictionary_search_placeholder">Cari kata, pintasan, atau folder...</string>
     <string name="search_dictionary">Cari kamus</string>
     <string name="clear_dictionary_search">Hapus pencarian kamus</string>
     <string name="dict_summary">%1$s kata • %2$s folder</string>
