@@ -230,7 +230,7 @@
     <string name="move_to_subfolder">Pindahkan ke folder</string>
     <string name="no_subfolder_yet">Belum ada subfolder di folder ini. Buat dulu dari tombol Subfolder.</string>
     <string name="password_generator">Generator kata sandi</string>
-    <string name="generator_hint">Setiap batch berisi 26 kata sandi: huruf awal A sampai Z, huruf kecil acak, satu angka, dan satu simbol (! - _). Panjang 10 sampai 15.</string>
+    <string name="generator_hint">Setiap batch berisi 26 kata sandi: huruf awal A sampai Z, huruf kecil acak, satu angka, dan diakhiri !. Panjang 10 sampai 15.</string>
     <string name="generator_length">Panjang</string>
     <string name="generator_target_folder">Simpan ke folder</string>
     <string name="generator_preview">Pratinjau (26 kata sandi)</string>

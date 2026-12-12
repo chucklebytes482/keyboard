@@ -19,19 +19,18 @@ class PasswordGeneratorTest {
     @Test
     fun everyWordMatchesPatternForEveryAllowedLength() {
         for (n in PasswordGenerator.MIN_LENGTH..PasswordGenerator.MAX_LENGTH) {
-            val pattern = Regex("^[A-Z][a-z]{${n - 3}}[0-9][!_-]$")
+            val pattern = Regex("^[A-Z][a-z]{${n - 3}}[0-9]!$")
             PasswordGenerator.generateBulk(n).forEach { word ->
                 assertEquals("length for $n", n, word.length)
                 assertTrue("pattern for '$word' at length $n", pattern.matches(word))
-                assertTrue("symbol of '$word'", word.last() in PasswordGenerator.SYMBOLS)
+                assertEquals("last symbol of '$word'", '!', word.last())
             }
         }
     }
 
     @Test
-    fun symbolSetIsExactlyBangHyphenUnderscore() {
-        assertEquals("!-_", PasswordGenerator.SYMBOLS)
-        assertEquals(setOf('!', '-', '_'), PasswordGenerator.SYMBOLS.toSet())
+    fun lastSymbolIsAlwaysBang() {
+        assertEquals('!', PasswordGenerator.LAST_SYMBOL)
     }
 
     @Test
