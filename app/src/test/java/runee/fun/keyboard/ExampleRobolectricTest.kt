@@ -1531,14 +1531,14 @@ class ExampleRobolectricTest {
         assertTrue("env must be above custom folders", envBounds.bottom <= kerjaBounds.top + 1f)
         assertTrue("Custom folders must be above unfoldered entries", kerjaBounds.bottom <= rootEntryBounds.top + 1f)
 
-        // None of the primary folders show a 3-dot menu
+        // None of the primary folders show a rename icon
         SettingsRepository.PRIMARY_FOLDERS.forEach { primary ->
             assertTrue(
-                "Primary folder '$primary' must not show a 3-dot menu",
-                composeRule.onAllNodesWithTag("folder_menu_$primary").fetchSemanticsNodes().isEmpty()
+                "Primary folder '$primary' must not show a rename icon",
+                composeRule.onAllNodesWithTag("folder_rename_$primary").fetchSemanticsNodes().isEmpty()
             )
         }
-        composeRule.onNodeWithTag("folder_menu_Kerja").assertIsDisplayed()
+        composeRule.onNodeWithTag("folder_rename_Kerja").assertIsDisplayed()
         // Root tidak punya toolbar lagi; tambah folder dilakukan dari dalam kamus
         assertTrue(composeRule.onAllNodesWithTag("add_folder_button").fetchSemanticsNodes().isEmpty())
 
@@ -1862,10 +1862,10 @@ class ExampleRobolectricTest {
         assertEquals(2, deletedCalls)
         assertEquals(setOf("e1"), lastDeletedEntries)
 
-        // 3. Custom folder 3-dot menu shows ONLY "Rename" (NO "Move" and NO "Delete Folder")
-        composeRule.onNodeWithTag("folder_menu_FolderKosong").performClick()
+        // 3. Custom folder: ikon ubah nama langsung membuka dialog, tanpa "Move" dan "Delete Folder"
+        composeRule.onNodeWithTag("folder_rename_FolderKosong").performClick()
         composeRule.waitForIdle()
-        assertTrue(composeRule.onAllNodesWithText("Rename").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Rename Folder").fetchSemanticsNodes().isNotEmpty())
         assertTrue(composeRule.onAllNodesWithText("Move").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("folder_delete_FolderKosong").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithText("Delete Folder").fetchSemanticsNodes().isEmpty())

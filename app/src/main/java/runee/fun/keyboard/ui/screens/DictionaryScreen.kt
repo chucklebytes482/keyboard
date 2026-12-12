@@ -47,15 +47,12 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -967,7 +964,6 @@ private fun FolderRowCard(
     label: String = folderName,
     renamable: Boolean = true
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
     val isPrimary = SettingsRepository.isPrimaryFolder(folderName)
     val folderIcon = when (folderName) {
         SettingsRepository.FOLDER_NOMOR -> Icons.Default.Phone
@@ -1042,31 +1038,17 @@ private fun FolderRowCard(
             }
 
             if (!selectionMode && !isPrimary && renamable) {
-                Box {
-                    IconButton(
-                        onClick = { menuExpanded = true },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("folder_menu_${folderName.replace('/', '_')}")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(R.string.folder_options_named, folderName),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.rename)) },
-                            onClick = {
-                                menuExpanded = false
-                                onRename()
-                            }
-                        )
-                    }
+                IconButton(
+                    onClick = onRename,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("folder_rename_${folderName.replace('/', '_')}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.rename),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

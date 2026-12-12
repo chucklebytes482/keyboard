@@ -50,7 +50,6 @@
     <string name="selected">Selected</string>
     <string name="not_selected">Not selected</string>
     <string name="folder_named">Folder %1$s</string>
-    <string name="folder_options_named">Options for folder %1$s</string>
     <string name="rename">Rename</string>
     <string name="email_invalid">Invalid email</string>
     <string name="seed_invalid">Invalid base32 seed (min. 16 characters, A-Z and 2-7)</string>
