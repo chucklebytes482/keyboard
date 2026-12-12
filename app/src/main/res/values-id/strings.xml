@@ -225,4 +225,10 @@
     <string name="vxenc_err_verify">Hasil enkripsi gagal diperiksa ulang. Berkas tidak disimpan.</string>
     <string name="vxenc_err_save_mismatch">Berkas yang tersimpan tidak sama dengan hasil. Simpan ulang.</string>
     <string name="vxenc_err_io">Berkas tidak bisa dibaca atau ditulis.</string>
+    <string name="subfolder">Subfolder</string>
+    <string name="create_subfolder">Buat Subfolder</string>
+    <string name="subfolder_name_hint">Nama subfolder</string>
+    <string name="move_selected">Pindahkan yang dipilih</string>
+    <string name="move_to_subfolder">Pindahkan ke subfolder</string>
+    <string name="no_subfolder_yet">Belum ada subfolder di folder ini. Buat dulu dari tombol Subfolder.</string>
 </resources>

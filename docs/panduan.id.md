@@ -19,6 +19,8 @@ Keyboard adalah keyboard Android yang ringan dan cepat. Ada tombol Ctrl di baris
 ## Kamus pribadi
 
 - Ada tujuh folder utama yang selalu tampil di urutan atas: pwd, env, totp, phrs, num, snip, dan tmp. Folder utama tidak bisa diganti nama atau dihapus.
+- Folder pwd dan snip bisa punya subfolder. Buka pwd atau snip, ketuk Subfolder, lalu beri nama. Tekan lama entri di folder utama untuk memilihnya, ketuk ikon pindah, lalu pilih subfolder tujuan. Entri di subfolder tampil saat subfolder dibuka dan saat mencari.
+- Subfolder tidak bisa diganti nama. Menghapus subfolder memindahkan isinya ke tmp, dan entri itu bisa dipulihkan kembali ke folder utamanya (pwd atau snip).
 - Menghapus entri berarti memindahkannya ke tmp. Entri di tmp bisa dipulihkan. Entri di tmp dihapus otomatis 7 hari setelah masuk ke sana.
 - Saran kata muncul setelah Anda mengetik minimal 3 karakter.
 - Saran hingga 15 karakter tampil satu baris. Saran lebih dari 20 karakter tampil dengan 10 karakter pertama di baris pertama, lalu … dan 8 karakter terakhir di baris kedua. Teks yang disisipkan tetap utuh.

@@ -51,7 +51,9 @@ data class PersonalDictionaryEntry(
     // Seed TOTP terenkripsi per perangkat (AES-GCM, Android Keystore). Format: k2:base64(iv):base64(ciphertext); cadangan portabel memakai VXENC.
     val secretCipher: String = "",
     // Folder asal saat entri dipindah ke Sampah; kosong jika tidak di Sampah.
-    val trashedFrom: String = ""
+    val trashedFrom: String = "",
+    // Nama subfolder di dalam folder utama pwd atau snip; kosong jika entri ada langsung di folder utama.
+    val subfolder: String = ""
 )
 
 @Immutable

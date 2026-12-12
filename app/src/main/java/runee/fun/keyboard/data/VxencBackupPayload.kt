@@ -97,6 +97,7 @@ internal data class PortableBackupEntry(val entry: PersonalDictionaryEntry, val 
         .put("shortcut", entry.shortcut).put("folder", entry.folder).put("updatedAtMillis", entry.updatedAtMillis)
         .put("deleted", entry.deleted).apply {
             if (entry.trashedFrom.isNotEmpty()) put("trashedFrom", entry.trashedFrom)
+            if (entry.subfolder.isNotEmpty()) put("subfolder", entry.subfolder)
             if (seed != null) put("seed", seed)
         }
 
@@ -119,6 +120,9 @@ internal data class PortableBackupEntry(val entry: PersonalDictionaryEntry, val 
             val folder = SettingsRepository.normalizeFolderPath(row.get("folder") as String)
             val trashedFrom = SettingsRepository.normalizeFolderPath(if (row.has("trashedFrom")) row.get("trashedFrom") as String else "")
             val deleted = row.get("deleted") as Boolean
+            // Subfolder hanya sah untuk entri aktif di folder utama pwd atau snip.
+            val subfolder = if (row.has("subfolder")) SettingsRepository.normalizeSubfolderName(row.get("subfolder") as String) else ""
+            require(subfolder.isEmpty() || (!deleted && folder in SettingsRepository.SUBFOLDER_PARENTS))
             // Pintasan folder terkunci dihitung ulang dari isi entri, seperti saat disimpan di perangkat.
             // Nilai dari cadangan tidak dipercaya: website seperti my-bank.com punya "-" yang sah.
             val shortcut = if (!deleted && SettingsRepository.isShortcutLockedFolder(folder)) {
@@ -132,6 +136,7 @@ internal data class PortableBackupEntry(val entry: PersonalDictionaryEntry, val 
                 shortcut = shortcut,
                 folder = folder,
                 trashedFrom = trashedFrom,
+                subfolder = subfolder,
                 updatedAtMillis = row.timestamp(),
                 deleted = deleted
             )

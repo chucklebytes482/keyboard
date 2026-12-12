@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -99,6 +100,8 @@ fun DictionaryScreen(
     onCreateFolder: (folderPath: String) -> Unit = {},
     onRenameFolder: (oldPath: String, newName: String) -> Unit = { _, _ -> },
     onDeleteItems: (entryIds: Set<String>, folderPaths: Set<String>) -> Unit = { _, _ -> },
+    onCreateSubfolder: (parentPath: String, name: String) -> Unit = { _, _ -> },
+    onMoveEntriesToSubfolder: (entryIds: Set<String>, targetPath: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -112,6 +115,8 @@ fun DictionaryScreen(
     var showAddDialog by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<PersonalDictionaryEntry?>(null) }
     var showNewFolderDialog by remember { mutableStateOf(false) }
+    var showNewSubfolderDialog by remember { mutableStateOf(false) }
+    var showMoveDialog by remember { mutableStateOf(false) }
     var renamingFolderPath by remember { mutableStateOf<String?>(null) }
     var deleteRequest by remember { mutableStateOf<Pair<Set<String>, Set<String>>?>(null) }
     // Frasa yang sedang dilihat: judul (kata pertama) + frasa penuh. Null jika dialog tertutup.
@@ -127,7 +132,7 @@ fun DictionaryScreen(
         when {
             selectionMode -> clearSelection()
             currentFolderPath.isNotEmpty() -> {
-                currentFolderPath = ""
+                currentFolderPath = SettingsRepository.parentFolderOf(currentFolderPath)
             }
         }
     }
@@ -139,6 +144,8 @@ fun DictionaryScreen(
         dictionary.filter { !it.deleted }
     }
     val inTrashFolder = currentFolderPath == SettingsRepository.FOLDER_SAMPAH
+    // Folder utama dari jalur yang sedang dibuka: "pwd/Nama" -> "pwd", selain itu sama dengan dirinya sendiri.
+    val currentMainFolder = mainFolderOf(currentFolderPath)
 
     val q = dictSearchQuery.trim().lowercase()
     val isSearching = q.isNotEmpty()
@@ -147,10 +154,23 @@ fun DictionaryScreen(
     val visibleFolders = remember(allOrderedFolders, currentFolderPath, q, isSearching) {
         when {
             isSearching -> allOrderedFolders.filter { it.lowercase().contains(q) }
-            currentFolderPath.isEmpty() -> allOrderedFolders
-            else -> emptyList()
+            currentFolderPath.isEmpty() -> allOrderedFolders.filter { !it.contains('/') }
+            else -> allOrderedFolders.filter { SettingsRepository.parentFolderOf(it) == currentFolderPath }
         }
     }
+
+    // Subfolder pwd/snip hanya bisa dipindah ke subfolder lain di folder utama yang sama. Tidak saat mencari.
+    val canMoveHere = currentMainFolder in SettingsRepository.SUBFOLDER_PARENTS && !isSearching
+    val moveTargets = remember(allOrderedFolders, currentFolderPath, currentMainFolder, canMoveHere) {
+        if (canMoveHere) {
+            allOrderedFolders.filter {
+                SettingsRepository.parentFolderOf(it) == currentMainFolder && it != currentFolderPath
+            }
+        } else {
+            emptyList()
+        }
+    }
+    val moveAction: (() -> Unit)? = if (canMoveHere) ({ showMoveDialog = true }) else null
 
     // Entries visible in current folder (or global search across all folders), shortcut-bearing entries first.
     // Entri A2F/Kredensial dengan website diurutkan menurut domain utama (google.com -> "google"), lalu kata.
@@ -164,9 +184,9 @@ fun DictionaryScreen(
             val exactFolder = allOrderedFolders.firstOrNull { it.lowercase() == q }
             activeEntriesAll
                 .filter { entry ->
-                    val norm = SettingsRepository.normalizeFolderPath(entry.folder)
+                    val norm = SettingsRepository.entryFolderPath(entry)
                     norm != SettingsRepository.FOLDER_SAMPAH && (
-                        (exactFolder != null && norm == exactFolder) ||
+                        (exactFolder != null && entryInFolder(entry, exactFolder)) ||
                             entry.word.lowercase().contains(q) ||
                             entry.shortcut.lowercase().contains(q) ||
                             entry.folder.lowercase().contains(q)
@@ -176,7 +196,7 @@ fun DictionaryScreen(
         } else {
             activeEntriesAll
                 .filter { entry ->
-                    SettingsRepository.normalizeFolderPath(entry.folder) == currentFolderPath
+                    SettingsRepository.entryFolderPath(entry) == currentFolderPath
                 }
                 .sortedWith(comparator)
         }
@@ -189,9 +209,7 @@ fun DictionaryScreen(
 
     val folderEntryCountMap = remember(allOrderedFolders, activeEntriesAll) {
         allOrderedFolders.associateWith { folderName ->
-            activeEntriesAll.count {
-                SettingsRepository.normalizeFolderPath(it.folder) == folderName
-            }
+            activeEntriesAll.count { entryInFolder(it, folderName) }
         }
     }
 
@@ -280,6 +298,8 @@ fun DictionaryScreen(
                                 deleteRequest = selectedEntryIds to selectedFolderPaths
                             }
                         },
+                        onMoveSelected = moveAction,
+                        moveEnabled = selectedEntryIds.isNotEmpty() && moveTargets.isNotEmpty(),
                         onClose = { clearSelection() }
                     )
                 }
@@ -323,6 +343,21 @@ fun DictionaryScreen(
                                 Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text(stringResource(R.string.folder))
+                            }
+                        }
+
+                        if (currentFolderPath in SettingsRepository.SUBFOLDER_PARENTS) {
+                            OutlinedButton(
+                                onClick = { showNewSubfolderDialog = true },
+                                shape = RoundedCornerShape(14.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("add_subfolder_button")
+                            ) {
+                                Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(stringResource(R.string.subfolder))
                             }
                         }
 
@@ -382,6 +417,8 @@ fun DictionaryScreen(
                     val isSelected = !isPrimary && folderName in selectedFolderPaths
                     FolderRowCard(
                         folderName = folderName,
+                        canRename = SettingsRepository.splitSubfolderPath(folderName) == null,
+                        label = if (isSearching) folderName else (SettingsRepository.splitSubfolderPath(folderName)?.second ?: folderName),
                         entryCount = entryCount,
                         selectionMode = selectionMode,
                         selected = isSelected,
@@ -420,6 +457,7 @@ fun DictionaryScreen(
                     DictionaryItemCard(
                         entry = entry,
                         showFolderBadge = isSearching,
+                        folderBadgeText = SettingsRepository.entryFolderPath(entry),
                         selectionMode = selectionMode,
                         selected = isSelected,
                         onTap = {
@@ -466,7 +504,7 @@ fun DictionaryScreen(
         val current = editingEntry
         DictionaryEntryDialog(
             initialEntry = current,
-            defaultFolderPath = currentFolderPath,
+            defaultFolderPath = currentMainFolder,
             isA2f = dialogFolder == SettingsRepository.FOLDER_A2F,
             isEnv = dialogFolder == SettingsRepository.FOLDER_ENV,
             onDismiss = {
@@ -476,7 +514,9 @@ fun DictionaryScreen(
             onSave = { word, shortcut, lang, folder, secretPlain, email, website, frasaPhrase ->
                 runCatching {
                     val cipher = secretPlain?.let { SecretVault.encrypt(it) }
-                    onUpsertEntry(word, shortcut, lang, current?.id, folder, cipher, email, website, frasaPhrase)
+                    // Entri baru dibuat di subfolder yang sedang dibuka: jalur "pwd/Nama" dibawa ke penyimpanan.
+                    val targetFolder = if (current == null && currentFolderPath != currentMainFolder) currentFolderPath else folder
+                    onUpsertEntry(word, shortcut, lang, current?.id, targetFolder, cipher, email, website, frasaPhrase)
                 }.onSuccess {
                     showAddDialog = false
                     editingEntry = null
@@ -521,6 +561,34 @@ fun DictionaryScreen(
         )
     }
 
+    if (showNewSubfolderDialog) {
+        FolderNameDialog(
+            title = stringResource(R.string.create_subfolder),
+            initialValue = "",
+            confirmLabel = stringResource(R.string.create),
+            hint = stringResource(R.string.subfolder_name_hint),
+            onDismiss = { showNewSubfolderDialog = false },
+            onConfirm = { rawName ->
+                if (SettingsRepository.normalizeSubfolderName(rawName).isNotEmpty()) {
+                    onCreateSubfolder(currentFolderPath, rawName)
+                }
+                showNewSubfolderDialog = false
+            }
+        )
+    }
+
+    if (showMoveDialog) {
+        MoveToSubfolderDialog(
+            subfolders = moveTargets,
+            onDismiss = { showMoveDialog = false },
+            onPick = { targetPath ->
+                onMoveEntriesToSubfolder(selectedEntryIds, targetPath)
+                showMoveDialog = false
+                clearSelection()
+            }
+        )
+    }
+
     viewingPhrase?.let { (title, phrase) ->
         FrasaPhraseDialog(
             title = title,
@@ -555,7 +623,8 @@ fun DictionaryScreen(
             onConfirm = {
                 onDeleteItems(entryIds, folderPaths)
                 if (folderPaths.any { SettingsRepository.isSameOrDescendantFolder(currentFolderPath, it) }) {
-                    currentFolderPath = ""
+                    // Subfolder yang sedang dibuka dihapus: kembali ke folder utamanya.
+                    currentFolderPath = SettingsRepository.parentFolderOf(currentFolderPath)
                 }
                 deleteRequest = null
                 clearSelection()
@@ -563,6 +632,18 @@ fun DictionaryScreen(
         )
     }
 }
+
+/** Folder utama dari jalur yang dibuka: "pwd/Nama" -> "pwd"; folder utama/kustom tetap dirinya sendiri. */
+private fun mainFolderOf(path: String): String =
+    SettingsRepository.parentFolderOf(path).ifEmpty { SettingsRepository.normalizeFolderPath(path) }
+
+/** Entri masuk folder [folderPath]. Folder utama mencakup entri di subfolder-nya; subfolder hanya isinya sendiri. */
+private fun entryInFolder(entry: PersonalDictionaryEntry, folderPath: String): Boolean =
+    if (SettingsRepository.splitSubfolderPath(folderPath) != null) {
+        SettingsRepository.entryFolderPath(entry) == folderPath
+    } else {
+        SettingsRepository.normalizeFolderPath(entry.folder) == folderPath
+    }
 
 @Composable
 private fun FolderBreadcrumbBar(
@@ -634,6 +715,8 @@ private fun SelectionActionBar(
     onSelectAll: () -> Unit,
     onDeleteSelected: () -> Unit,
     onRestoreSelected: () -> Unit,
+    onMoveSelected: (() -> Unit)? = null,
+    moveEnabled: Boolean = false,
     onClose: () -> Unit
 ) {
     Surface(
@@ -687,6 +770,19 @@ private fun SelectionActionBar(
                     )
                 }
             }
+            if (onMoveSelected != null) IconButton(
+                onClick = onMoveSelected,
+                enabled = moveEnabled,
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("move_selected_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.SwapHoriz,
+                    contentDescription = stringResource(R.string.move_selected),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
             if (!inTrash) IconButton(
                 onClick = onDeleteSelected,
                 enabled = selectedCount > 0,
@@ -713,7 +809,9 @@ private fun FolderRowCard(
     selected: Boolean,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
-    onRename: () -> Unit
+    onRename: () -> Unit,
+    canRename: Boolean = true,
+    label: String = folderName
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val isPrimary = SettingsRepository.isPrimaryFolder(folderName)
@@ -775,7 +873,7 @@ private fun FolderRowCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = folderName,
+                    text = label,
                     style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.4.sp, lineHeight = 22.sp),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -789,7 +887,7 @@ private fun FolderRowCard(
                 )
             }
 
-            if (!selectionMode && !isPrimary) {
+            if (!selectionMode && !isPrimary && canRename) {
                 Box {
                     IconButton(
                         onClick = { menuExpanded = true },
@@ -847,6 +945,7 @@ private fun RowScope.A2fCodeText(entry: PersonalDictionaryEntry) {
 private fun DictionaryItemCard(
     entry: PersonalDictionaryEntry,
     showFolderBadge: Boolean,
+    folderBadgeText: String = "",
     selectionMode: Boolean,
     selected: Boolean,
     onTap: () -> Unit,
@@ -953,13 +1052,13 @@ private fun DictionaryItemCard(
                             )
                         }
                     }
-                    if (showFolderBadge && entry.folder.isNotBlank()) {
+                    if (showFolderBadge && folderBadgeText.isNotBlank()) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             Text(
-                                text = entry.folder,
+                                text = folderBadgeText,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

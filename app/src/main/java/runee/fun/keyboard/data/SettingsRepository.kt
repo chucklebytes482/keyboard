@@ -93,10 +93,7 @@ class SettingsRepository(
                 emptyList<PersonalDictionaryEntry>()
             } else {
                 runCatching { dictListAdapter.fromJson(raw) }.getOrNull() ?: emptyList<PersonalDictionaryEntry>()
-            }.map { entry ->
-                val normalizedFolder = normalizeFolderPath(entry.folder)
-                if (normalizedFolder == entry.folder) entry else entry.copy(folder = normalizedFolder)
-            }
+            }.map { entry -> normalizeEntryFolder(entry) }
             java.util.Collections.unmodifiableList(list)
         }
 
@@ -144,10 +141,7 @@ class SettingsRepository(
         } else {
             runCatching { dictListAdapter.fromJson(raw) }.getOrNull() ?: emptyList<PersonalDictionaryEntry>()
         }
-        return dedupeById(list).map { entry ->
-            val norm = normalizeFolderPath(entry.folder)
-            if (norm == entry.folder) entry else entry.copy(folder = norm)
-        }
+        return dedupeById(list).map { entry -> normalizeEntryFolder(entry) }
     }
 
     /**
@@ -210,7 +204,9 @@ class SettingsRepository(
         val now = System.currentTimeMillis()
         val trimmedWord = word.trim()
         val trimmedShortcut = shortcut.trim().lowercase(Locale.ROOT)
-        val normalizedFolder = normalizeFolderPath(folder)
+        // Folder bisa berupa jalur subfolder "pwd/Nama" saat entri baru dibuat di dalam subfolder.
+        val requestedSubfolder = splitSubfolderPath(folder)
+        val normalizedFolder = requestedSubfolder?.first ?: normalizeFolderPath(folder)
         val cleanEmail = email.trim()
         val cleanSite = normalizeWebsiteDomain(website)
         dataStore.edit { prefs ->
@@ -223,6 +219,9 @@ class SettingsRepository(
             val isA2f = targetFolder == FOLDER_A2F
             val isEnv = targetFolder == FOLDER_ENV
             val isFrasa = targetFolder == FOLDER_PHRS
+            // Subfolder hanya ditentukan saat entri baru dibuat; entri yang sudah ada tetap di subfolder-nya.
+            val targetSubfolder = if (existing != null) existing.subfolder
+                else if (targetFolder in SUBFOLDER_PARENTS) requestedSubfolder?.second.orEmpty() else ""
 
             val wordStored: String
             var cipher = ""
@@ -316,12 +315,14 @@ class SettingsRepository(
                 updatedAtMillis = now,
                 deleted = false,
                 secretCipher = if (isA2f || isFrasa) cipher else "",
-                trashedFrom = ""
+                trashedFrom = "",
+                subfolder = targetSubfolder
             )
             val updatedList = current.filterNot { it.id == id } + entry
             prefs[Keys.DICTIONARY_JSON] = dictListAdapter.toJson(updatedList)
             val folderNames = buildList {
                 if (targetFolder.isNotEmpty()) add(targetFolder)
+                if (targetSubfolder.isNotEmpty()) add(subfolderPath(targetFolder, targetSubfolder))
             }
             prefs[Keys.FOLDERS_JSON] = stringListAdapter.toJson(
                 prependFoldersToStorage(
@@ -350,7 +351,60 @@ class SettingsRepository(
         }
     }
 
+    /** Buat subfolder di dalam folder utama pwd atau snip. Nama yang sama (tanpa peduli huruf) tidak dibuat ulang. */
+    suspend fun createSubfolder(parent: String, name: String) {
+        val path = subfolderPath(parent, name)
+        if (path.isEmpty()) return
+        dataStore.edit { prefs ->
+            val currentEntries = parseDictionaryList(prefs[Keys.DICTIONARY_JSON])
+            val currentFolders = parseFolderList(prefs[Keys.FOLDERS_JSON])
+            val exists = normalizeOrderedFolders(currentFolders, currentEntries).any { it.equals(path, ignoreCase = true) }
+            if (exists) return@edit
+            prefs[Keys.FOLDERS_JSON] = stringListAdapter.toJson(
+                prependFoldersToStorage(
+                    existingFolders = currentFolders,
+                    newFolderPaths = listOf(path),
+                    entries = currentEntries
+                )
+            )
+            prefs[Keys.PENDING_CHANGES] = true
+        }
+    }
+
+    /**
+     * Pindahkan entri ke subfolder [targetPath] ("pwd/Nama"). Hanya entri aktif di folder utama yang sama yang pindah.
+     * Mengembalikan jumlah entri yang pindah.
+     */
+    suspend fun moveEntriesToSubfolder(entryIds: Set<String>, targetPath: String): Int {
+        val (parent, name) = splitSubfolderPath(targetPath) ?: return 0
+        if (entryIds.isEmpty()) return 0
+        val now = System.currentTimeMillis()
+        var moved = 0
+        dataStore.edit { prefs ->
+            val current = parseDictionaryList(prefs[Keys.DICTIONARY_JSON])
+            val updated = current.map { entry ->
+                if (entry.id in entryIds && movableToSubfolder(entry, parent, name)) {
+                    moved++
+                    entry.copy(subfolder = name, updatedAtMillis = now)
+                } else {
+                    entry
+                }
+            }
+            if (moved == 0) return@edit
+            val folders = normalizeOrderedFolders(
+                parseFolderList(prefs[Keys.FOLDERS_JSON]) + subfolderPath(parent, name),
+                updated
+            )
+            prefs[Keys.DICTIONARY_JSON] = dictListAdapter.toJson(updated)
+            prefs[Keys.FOLDERS_JSON] = stringListAdapter.toJson(folders)
+            prefs[Keys.PENDING_CHANGES] = true
+        }
+        return moved
+    }
+
     suspend fun renameFolder(oldPath: String, newNameOrPath: String) {
+        // Subfolder tidak bisa diganti nama.
+        if (splitSubfolderPath(oldPath) != null) return
         val normOld = normalizeFolderPath(oldPath)
         if (normOld.isEmpty() || isPrimaryFolder(normOld)) return
         val normNew = normalizeFolderPath(newNameOrPath)
@@ -438,7 +492,7 @@ class SettingsRepository(
         folderPaths: Set<String>
     ) {
         val normFolders = folderPaths
-            .map(::normalizeFolderPath)
+            .map(::normalizeFolderListItem)
             .filter { it.isNotEmpty() && !isPrimaryFolder(it) }
             .toSet()
         if (entryIds.isEmpty() && normFolders.isEmpty()) return
@@ -447,7 +501,7 @@ class SettingsRepository(
             val currentEntries = parseDictionaryList(prefs[Keys.DICTIONARY_JSON])
             val updatedEntries = moveToTrash(currentEntries, entryIds, normFolders, now)
             val remainingFolders = parseFolderList(prefs[Keys.FOLDERS_JSON]).filterNot {
-                normalizeFolderPath(it) in normFolders
+                normalizeFolderListItem(it) in normFolders
             }
             val finalFolders = normalizeOrderedFolders(remainingFolders, updatedEntries)
             prefs[Keys.DICTIONARY_JSON] = dictListAdapter.toJson(updatedEntries)
@@ -511,7 +565,7 @@ class SettingsRepository(
                 }
                 val shortcut = if (isShortcutLockedFolder(target)) autoShortcut(target, e.word)
                 else e.shortcut.trim().lowercase(Locale.ROOT)
-                updated[i] = e.copy(folder = target, trashedFrom = "", shortcut = shortcut, updatedAtMillis = now)
+                updated[i] = e.copy(folder = target, trashedFrom = "", subfolder = "", shortcut = shortcut, updatedAtMillis = now)
                 if (target.isNotEmpty()) restoredTargets.add(target)
             }
             val finalFolders = normalizeOrderedFolders(
@@ -531,8 +585,9 @@ class SettingsRepository(
         now: Long
     ): List<PersonalDictionaryEntry> = current.map { entry ->
         val norm = normalizeFolderPath(entry.folder)
-        if (!entry.deleted && norm != FOLDER_SAMPAH && (entry.id in ids || norm in folders)) {
-            entry.copy(folder = FOLDER_SAMPAH, trashedFrom = norm, updatedAtMillis = now)
+        if (!entry.deleted && norm != FOLDER_SAMPAH && (entry.id in ids || entryFolderPath(entry) in folders)) {
+            // Subfolder ikut hilang; entri kembali ke folder utama lewat trashedFrom.
+            entry.copy(folder = FOLDER_SAMPAH, subfolder = "", trashedFrom = norm, updatedAtMillis = now)
         } else {
             entry
         }
@@ -596,10 +651,7 @@ class SettingsRepository(
         entries: List<PersonalDictionaryEntry>,
         folders: List<String> = emptyList()
     ): Pair<List<PersonalDictionaryEntry>, List<String>> {
-        var normalizedEntries = entries.map { entry ->
-            val normFolder = normalizeFolderPath(entry.folder)
-            if (normFolder == entry.folder) entry else entry.copy(folder = normFolder)
-        }
+        var normalizedEntries = entries.map { entry -> normalizeEntryFolder(entry) }
         var normalizedFolders = normalizeOrderedFolders(folders, normalizedEntries)
         dataStore.edit { prefs ->
             // Generic automatic backups must not remove local secret entries (A2F seed, frasa BIP39).
@@ -710,6 +762,9 @@ class SettingsRepository(
         fun tombstoneCleanupDue(lastCleanupMillis: Long, nowMillis: Long): Boolean =
             nowMillis - lastCleanupMillis >= TOMBSTONE_CLEANUP_INTERVAL_MILLIS
         const val FOLDER_BALASAN_CEPAT = "snip"
+
+        /** Folder utama yang boleh punya subfolder. */
+        val SUBFOLDER_PARENTS: Set<String> = setOf(FOLDER_KATA_SANDI, FOLDER_BALASAN_CEPAT)
 
         /** Folder umum yang semua fieldnya (termasuk kata) boleh diubah setelah disimpan. */
         val OPEN_FIELD_FOLDERS = setOf(FOLDER_NOMOR, FOLDER_BALASAN_CEPAT)
@@ -908,6 +963,74 @@ class SettingsRepository(
         /** Kunci duplikat frasa: frasa yang sama (tanpa peduli huruf dan spasi ganda) dianggap satu. */
         internal fun frasaPhraseKey(phrase: String): String = "$FOLDER_PHRS:kata:" + Bip39.normalizePhrase(phrase)
 
+        /** Nama subfolder: "/" dan "\\" jadi spasi, spasi berlebih dibuang. "." dan ".." ditolak (kosong). */
+        fun normalizeSubfolderName(raw: String?): String {
+            if (raw.isNullOrBlank()) return ""
+            val cleaned = raw.replace('\\', ' ')
+                .replace('/', ' ')
+                .trim()
+                .replace(Regex("\\s+"), " ")
+            if (cleaned.isEmpty() || cleaned == "." || cleaned == "..") return ""
+            return cleaned
+        }
+
+        /** Jalur subfolder "pwd/Nama" atau "snip/Nama". Kosong jika induk bukan folder yang boleh punya subfolder, atau nama kosong. */
+        fun subfolderPath(parent: String, name: String): String {
+            val normParent = normalizeFolderPath(parent)
+            if (normParent !in SUBFOLDER_PARENTS) return ""
+            val normName = normalizeSubfolderName(name)
+            return if (normName.isEmpty()) "" else "$normParent/$normName"
+        }
+
+        /** Pecah jalur "pwd/Nama" menjadi induk dan nama. Null jika bukan jalur subfolder yang sah. */
+        fun splitSubfolderPath(path: String): Pair<String, String>? {
+            val slash = path.indexOf('/')
+            if (slash < 0) return null
+            val parent = normalizeFolderPath(path.substring(0, slash))
+            if (parent !in SUBFOLDER_PARENTS) return null
+            val name = normalizeSubfolderName(path.substring(slash + 1))
+            return if (name.isEmpty()) null else parent to name
+        }
+
+        /** Folder induk untuk jalur subfolder, atau kosong jika jalur itu folder utama. */
+        fun parentFolderOf(path: String): String = splitSubfolderPath(path)?.first.orEmpty()
+
+        /** Satu item daftar folder: jalur subfolder dipertahankan, selain itu sama seperti [normalizeFolderPath]. */
+        fun normalizeFolderListItem(raw: String?): String {
+            if (raw != null) {
+                splitSubfolderPath(raw.trim())?.let { (parent, name) -> return "$parent/$name" }
+            }
+            return normalizeFolderPath(raw)
+        }
+
+        /** Jalur tempat entri berada: "pwd/Nama" jika ada subfolder, selain itu folder utama. */
+        fun entryFolderPath(entry: PersonalDictionaryEntry): String {
+            val folder = normalizeFolderPath(entry.folder)
+            if (folder in SUBFOLDER_PARENTS && entry.subfolder.isNotBlank()) {
+                return subfolderPath(folder, entry.subfolder).ifEmpty { folder }
+            }
+            return folder
+        }
+
+        /** Entri dengan folder dan subfolder yang sudah dinormalisasi. Subfolder hanya dipakai di pwd dan snip. */
+        fun normalizeEntryFolder(entry: PersonalDictionaryEntry): PersonalDictionaryEntry {
+            val folder = normalizeFolderPath(entry.folder)
+            val subfolder = if (folder in SUBFOLDER_PARENTS) normalizeSubfolderName(entry.subfolder) else ""
+            return if (folder == entry.folder && subfolder == entry.subfolder) entry
+            else entry.copy(folder = folder, subfolder = subfolder)
+        }
+
+        /** Entri aktif di folder [parent] yang boleh dipindah ke subfolder [name]. */
+        fun movableToSubfolder(entry: PersonalDictionaryEntry, parent: String, name: String): Boolean {
+            val normParent = normalizeFolderPath(parent)
+            val normName = normalizeSubfolderName(name)
+            return !entry.deleted &&
+                normParent in SUBFOLDER_PARENTS &&
+                normName.isNotEmpty() &&
+                normalizeFolderPath(entry.folder) == normParent &&
+                !entry.subfolder.equals(normName, ignoreCase = true)
+        }
+
         fun normalizeFolderPath(raw: String?): String {
             if (raw.isNullOrBlank()) return ""
             val cleaned = raw.replace('\\', ' ')
@@ -921,15 +1044,16 @@ class SettingsRepository(
             return cleaned
         }
 
+        /** True jika [path] sama dengan [parent] atau berada di dalamnya (subfolder "parent/Nama"). Perbandingan jalur utuh. */
         fun isSameOrDescendantFolder(path: String, parent: String): Boolean {
-            val normPath = normalizeFolderPath(path)
-            val normParent = normalizeFolderPath(parent)
-            if (normParent.isEmpty()) return false
-            return normPath == normParent
+            val normPath = normalizeFolderListItem(path)
+            val normParent = normalizeFolderListItem(parent)
+            if (normParent.isEmpty() || normPath.isEmpty()) return false
+            return normPath == normParent || normPath.startsWith("$normParent/")
         }
 
         fun rewriteFolderPrefix(path: String, oldPrefix: String, newPrefix: String): String {
-            val normPath = normalizeFolderPath(path)
+            val normPath = normalizeFolderListItem(path)
             val normOld = normalizeFolderPath(oldPrefix)
             val normNew = normalizeFolderPath(newPrefix)
             if (normOld.isEmpty() || normNew.isEmpty()) return normPath
@@ -950,12 +1074,12 @@ class SettingsRepository(
             orderedAll.addAll(PRIMARY_FOLDERS)
 
             explicitFolders.forEach { raw ->
-                val norm = normalizeFolderPath(raw)
+                val norm = normalizeFolderListItem(raw)
                 if (norm.isNotEmpty()) orderedAll.add(norm)
             }
             entries.forEach { entry ->
                 if (!entry.deleted && entry.folder.isNotBlank()) {
-                    val norm = normalizeFolderPath(entry.folder)
+                    val norm = entryFolderPath(entry)
                     if (norm.isNotEmpty()) orderedAll.add(norm)
                 }
             }
@@ -977,11 +1101,11 @@ class SettingsRepository(
             newFolderPaths: List<String>,
             entries: List<PersonalDictionaryEntry>
         ): List<String> {
-            val existingNorm = existingFolders.map(::normalizeFolderPath).filter { it.isNotEmpty() }
+            val existingNorm = existingFolders.map(::normalizeFolderListItem).filter { it.isNotEmpty() }
             val existingSet = existingNorm.toHashSet()
             val addedInOrder = linkedSetOf<String>()
             newFolderPaths.asReversed().forEach { raw ->
-                val norm = normalizeFolderPath(raw)
+                val norm = normalizeFolderListItem(raw)
                 if (norm.isNotEmpty() && !existingSet.contains(norm)) {
                     addedInOrder.add(norm)
                 }

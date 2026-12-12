@@ -148,6 +148,18 @@ class MainViewModel(
         }
     }
 
+    fun createDictionarySubfolder(parentPath: String, name: String) {
+        viewModelScope.launch {
+            settingsRepository.createSubfolder(parentPath, name)
+        }
+    }
+
+    fun moveDictionaryEntriesToSubfolder(entryIds: Set<String>, targetPath: String) {
+        viewModelScope.launch {
+            settingsRepository.moveEntriesToSubfolder(entryIds, targetPath)
+        }
+    }
+
     fun renameDictionaryFolder(oldPath: String, newName: String) {
         viewModelScope.launch {
             settingsRepository.renameFolder(oldPath, newName)

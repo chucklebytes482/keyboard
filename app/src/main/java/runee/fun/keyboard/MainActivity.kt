@@ -324,6 +324,12 @@ private fun KeyboardNavHost(
                 },
                 onDeleteItems = { entryIds, folderPaths ->
                     mainViewModel.deleteDictionaryItems(entryIds, folderPaths)
+                },
+                onCreateSubfolder = { parent, name ->
+                    mainViewModel.createDictionarySubfolder(parent, name)
+                },
+                onMoveEntriesToSubfolder = { entryIds, target ->
+                    mainViewModel.moveDictionaryEntriesToSubfolder(entryIds, target)
                 }
             )
         }

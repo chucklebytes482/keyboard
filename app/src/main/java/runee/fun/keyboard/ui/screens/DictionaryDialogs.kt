@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -448,6 +450,54 @@ internal fun ConfirmDeleteItemsDialog(
     }
 }
 
+
+@Composable
+internal fun MoveToSubfolderDialog(
+    subfolders: List<String>,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit
+) {
+    NoCopyProvider {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.move_to_subfolder)) },
+        text = {
+            if (subfolders.isEmpty()) {
+                Text(stringResource(R.string.no_subfolder_yet))
+            } else {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    subfolders.forEach { path ->
+                        OutlinedButton(
+                            onClick = { onPick(path) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("move_target_${path.replace('/', '_')}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Folder,
+                                contentDescription = null
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(SettingsRepository.splitSubfolderPath(path)?.second ?: path)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
+    }
+}
 
 /** Hanya tempel: salin, potong, dan pilih semua dimatikan. Dipakai di kolom frasa baru. */
 private class PasteOnlyTextToolbar(private val delegate: TextToolbar) : TextToolbar {
