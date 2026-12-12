@@ -182,7 +182,10 @@ fun DictionaryScreen(
         }
     }
 
-    val frasaGridMode = !isSearching && SettingsRepository.normalizeFolderPath(currentFolderPath) == SettingsRepository.FOLDER_PHRS
+    // Folder phrs dan num tampil dalam 2 kolom grid.
+    val gridFolder = SettingsRepository.normalizeFolderPath(currentFolderPath)
+    val twoColumnGridMode = !isSearching &&
+        (gridFolder == SettingsRepository.FOLDER_PHRS || gridFolder == SettingsRepository.FOLDER_NOMOR)
 
     val folderEntryCountMap = remember(allOrderedFolders, activeEntriesAll) {
         allOrderedFolders.associateWith { folderName ->
