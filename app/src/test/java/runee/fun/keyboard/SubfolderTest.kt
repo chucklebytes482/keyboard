@@ -183,8 +183,8 @@ class SubfolderTest {
         fun newEntryCreatedInsideSubfolderGoesThere() = runTest {
             val repo = newRepository()
             repo.createSubfolder(pwd, "Bank")
-            repo.upsertDictionaryEntry("Rekening", "", KeyboardLanguage.INDONESIAN.code, folder = "pwd/Bank")
-            val saved = repo.dictionaryFlow.first().single { it.word == "Rekening" }
+            repo.upsertDictionaryEntry("Rekening BCA", "", KeyboardLanguage.INDONESIAN.code, folder = "pwd/Bank")
+            val saved = repo.dictionaryFlow.first().single { it.word == "Rekening BCA" }
             assertEquals("pwd", saved.folder)
             assertEquals("Bank", saved.subfolder)
             assertTrue("pwd/Bank" in repo.foldersFlow.first())
