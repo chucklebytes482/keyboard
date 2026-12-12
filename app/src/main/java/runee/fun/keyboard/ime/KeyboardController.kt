@@ -275,6 +275,13 @@ class KeyboardController(
      * sehingga spasi ganda selalu dicek dari teks editor yang sebenarnya.
      */
     private var mayEndWithSpace = true
+    /**
+     * Dua karakter terakhir yang di-commit IME sendiri sejak reset terakhir (pengetikan biasa).
+     * Dipakai sebagai sumber utama spasi ganda, karena banyak kolom (terutama web/Chrome) tidak
+     * mengembalikan teks sebelum kursor lewat getTextBeforeCursor. Direset setiap jalur yang
+     * mengubah teks di luar pengetikan, dan saat kursor pindah atau ada seleksi.
+     */
+    private var typedTail = ""
     // Live preview buffer for the 3rd suggestion column (tracks all non-whitespace characters currently being typed)
     private val livePreviewBuffer = StringBuilder(64)
 
@@ -286,6 +293,7 @@ class KeyboardController(
     ) {
         isPasswordField = isPassword
         enterActionType = actionType
+        typedTail = ""
         currentPage = KeyboardPage.QWERTY
         utilityPanel = UtilityPanel.NONE
         symbolsLocked = false
@@ -293,6 +301,12 @@ class KeyboardController(
         clipboardStatusMessage = null
         invalidateLocalWordCache()
         refreshState(settings, personalEntries)
+    }
+
+    /** Teks di editor mungkin berubah di luar pengetikan IME: spasi berikutnya harus membaca editor. */
+    private fun editorChangedOutsideTyping() {
+        mayEndWithSpace = true
+        typedTail = ""
     }
 
     fun invalidateLocalWordCache() {
@@ -303,6 +317,7 @@ class KeyboardController(
 
     fun onSelectionUpdatedFromIme(hasSelection: Boolean, externalJump: Boolean) {
         val hadSelection = selectedPreviewText.isNotEmpty()
+        if (hasSelection || externalJump) typedTail = ""
         if (hasSelection) {
             localContextValid = false
             clearLocalWordBuffer()
@@ -449,7 +464,7 @@ class KeyboardController(
         onCopyResult: (String) -> Unit = {},
         onPasteRequest: (() -> Unit)? = null
     ) {
-        mayEndWithSpace = true
+        editorChangedOutsideTyping()
         if (ctrlState != CtrlState.OFF && rawChar.length == 1 && rawChar[0].isLetter()) {
             val lower = rawChar[0].lowercaseChar()
             if (lower !in CTRL_ALLOWED_LETTERS) {
@@ -518,6 +533,7 @@ class KeyboardController(
         val output = formatOutput(letterTransformed, settings)
         target.commitText(output)
         mayEndWithSpace = output.isEmpty() || output.last().isWhitespace()
+        typedTail = output.takeLast(2)
         clearSelectedPreview()
 
         if (shiftState == ShiftState.SHIFTED) {
@@ -570,17 +586,19 @@ class KeyboardController(
         personalEntries: List<PersonalDictionaryEntry>
     ) {
         if (ctrlState != CtrlState.OFF) resetCtrlMode()
-        // Spasi kedua setelah huruf/angka ("kata  ") menjadi ". ". Teks sebelum kursor hanya dibaca
-        // saat teks mungkin berakhir spasi, jadi pengetikan biasa tidak membaca target.
-        val isDoubleSpaceAfterWord = mayEndWithSpace && !isPasswordField && selectedPreviewText.isEmpty() && run {
-            val before = target.getTextBeforeCursor(2)
-            before.length == 2 && before[1] == ' ' && before[0].isLetterOrDigit()
-        }
+        // Spasi kedua setelah huruf/angka ("kata  ") menjadi ". ". Sumber utama adalah ketikan IME
+        // sendiri (typedTail); editor dibaca hanya kalau teks mungkin berakhir spasi dan tail tidak tahu.
+        val isDoubleSpaceAfterWord = !isPasswordField && selectedPreviewText.isEmpty() && (
+            DoubleSpacePeriod.isWordThenSpace(typedTail) ||
+                (mayEndWithSpace && DoubleSpacePeriod.isWordThenSpace(target.getTextBeforeCursor(2)))
+            )
         if (isDoubleSpaceAfterWord) {
             target.deleteBeforeCursor(1)
             target.commitText(". ")
+            typedTail = ". "
         } else {
             target.commitText(" ")
+            typedTail = (typedTail + " ").takeLast(2)
         }
         mayEndWithSpace = true
         clearSelectedPreview()
@@ -595,7 +613,7 @@ class KeyboardController(
         personalEntries: List<PersonalDictionaryEntry>
     ) {
         if (ctrlState != CtrlState.OFF) resetCtrlMode()
-        mayEndWithSpace = true
+        editorChangedOutsideTyping()
         target.deleteSingleCodePointBeforeCursor()
         clearSelectedPreview()
         if (livePreviewBuffer.isNotEmpty()) {
@@ -625,7 +643,7 @@ class KeyboardController(
         personalEntries: List<PersonalDictionaryEntry>
     ) {
         if (ctrlState != CtrlState.OFF) resetCtrlMode()
-        mayEndWithSpace = true
+        editorChangedOutsideTyping()
         target.insertNewline()
         clearSelectedPreview()
         localContextValid = true
@@ -639,7 +657,7 @@ class KeyboardController(
         personalEntries: List<PersonalDictionaryEntry>
     ) {
         if (ctrlState != CtrlState.OFF) resetCtrlMode()
-        mayEndWithSpace = true
+        editorChangedOutsideTyping()
         target.performEnterAction(enterActionType)
         clearSelectedPreview()
         localContextValid = true
@@ -714,7 +732,7 @@ class KeyboardController(
     }
 
     private fun replaceCurrentWordForSuggestion(commitValue: String) {
-        mayEndWithSpace = true
+        editorChangedOutsideTyping()
         val rawLen: Int
         val plainWord: String
         if (localContextValid) {
@@ -734,7 +752,7 @@ class KeyboardController(
 
     fun onSpacebarTrackpadStep(steps: Int) {
         if (steps != 0) {
-            mayEndWithSpace = true
+            editorChangedOutsideTyping()
             invalidateLocalWordCache()
             clearSelectedPreview()
             target.moveCursor(steps, extendSelection = false)
@@ -744,7 +762,7 @@ class KeyboardController(
     fun onSelectAll() {
         localContextValid = false
         clearLocalWordBuffer()
-        mayEndWithSpace = true
+        editorChangedOutsideTyping()
         target.selectAll()
         syncSelectedPreviewFromTarget(hasSelectionHint = null)
     }
@@ -759,7 +777,7 @@ class KeyboardController(
         settings: KeyboardSettings,
         personalEntries: List<PersonalDictionaryEntry>
     ): String {
-        mayEndWithSpace = true
+        editorChangedOutsideTyping()
         val cutText = target.cut()
         invalidateLocalWordCache()
         refreshState(settings, personalEntries)
@@ -771,7 +789,7 @@ class KeyboardController(
         settings: KeyboardSettings,
         personalEntries: List<PersonalDictionaryEntry>
     ) {
-        mayEndWithSpace = true
+        editorChangedOutsideTyping()
         try {
             if (fallbackText.length >= TextChunker.DIRECT_PASTE_MAX_CHARS) {
                 for (chunk in TextChunker.splitForChunkedPaste(fallbackText)) {
@@ -794,7 +812,7 @@ class KeyboardController(
         personalEntries: List<PersonalDictionaryEntry>
     ) {
         if (text.isEmpty()) return
-        mayEndWithSpace = true
+        editorChangedOutsideTyping()
         try {
             if (text.length < TextChunker.DIRECT_PASTE_MAX_CHARS) {
                 target.commitText(text)
@@ -815,7 +833,7 @@ class KeyboardController(
         personalEntries: List<PersonalDictionaryEntry>
     ) {
         if (text.isEmpty()) return
-        mayEndWithSpace = true
+        editorChangedOutsideTyping()
         try {
             if (text.length < TextChunker.DIRECT_PASTE_MAX_CHARS) {
                 target.commitText(text)
