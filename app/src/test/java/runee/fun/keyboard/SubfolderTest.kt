@@ -154,6 +154,8 @@ class SubfolderTest {
     @Config(sdk = [36])
     class Persistence {
         @get:Rule val temporaryFolder = TemporaryFolder()
+        private val pwd = SettingsRepository.FOLDER_KATA_SANDI
+        private val snip = SettingsRepository.FOLDER_BALASAN_CEPAT
 
         private suspend fun TestScope.newRepository(initialDictionaryJson: String? = null): SettingsRepository {
             val dir = temporaryFolder.newFolder()
