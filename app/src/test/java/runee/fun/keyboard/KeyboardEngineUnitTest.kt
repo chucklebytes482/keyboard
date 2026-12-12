@@ -985,4 +985,57 @@ class KeyboardEngineUnitTest {
         assertEquals(listOf(emoji.repeat(10), "…" + emoji.repeat(8)), suggestionChipLines(text))
         assertEquals(listOf(emoji.repeat(15), emoji.repeat(3)), suggestionChipLines(emoji.repeat(18)))
     }
+
+    @Test
+    fun keyboardController_doubleSpaceAfterPastedWordBecomesPeriod() {
+        val tf = object {
+            var value = TextFieldValue("")
+        }
+        val settings = KeyboardSettings()
+        val entries = emptyList<PersonalDictionaryEntry>()
+        val controller = KeyboardController(
+            TextFieldImeTarget(getValue = { tf.value }, setValue = { tf.value = it })
+        )
+        controller.configureForEditor(
+            isPassword = false,
+            actionType = runee.`fun`.keyboard.ime.EnterActionType.ENTER,
+            settings = settings,
+            personalEntries = entries
+        )
+
+        // Kata hasil tempel, bukan ketikan: spasi ganda sesudahnya harus tetap jadi ". "
+        controller.pasteText("kata", settings, entries)
+        controller.onSpaceTap(settings, entries)
+        controller.onSpaceTap(settings, entries)
+        assertEquals("kata. ", tf.value.text)
+    }
+
+    @Test
+    fun keyboardController_doubleSpaceAfterBackspaceRemovedSpaceBecomesPeriod() {
+        val tf = object {
+            var value = TextFieldValue("")
+        }
+        val settings = KeyboardSettings()
+        val entries = emptyList<PersonalDictionaryEntry>()
+        val controller = KeyboardController(
+            TextFieldImeTarget(getValue = { tf.value }, setValue = { tf.value = it })
+        )
+        controller.configureForEditor(
+            isPassword = false,
+            actionType = runee.`fun`.keyboard.ime.EnterActionType.ENTER,
+            settings = settings,
+            personalEntries = entries
+        )
+
+        for (ch in "kata") {
+            controller.onCharacterTap(ch.toString(), settings, entries)
+        }
+        controller.onSpaceTap(settings, entries)
+        // Hapus spasi, lalu ketik dua spasi lagi: hasilnya tetap ". " setelah kata
+        controller.onBackspaceTap(settings, entries)
+        assertEquals("kata", tf.value.text)
+        controller.onSpaceTap(settings, entries)
+        controller.onSpaceTap(settings, entries)
+        assertEquals("kata. ", tf.value.text)
+    }
 }

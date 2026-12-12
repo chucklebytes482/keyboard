@@ -268,10 +268,13 @@ class KeyboardController(
     private val localWordRawLengths = ArrayList<Int>(32)
     private var localWordRawTotalLen = 0
     private var localContextValid = false
-    /** Karakter terakhir yang diketik adalah huruf/angka. */
-    private var lastCharWasAlnum = false
-    /** Spasi terakhir mengikuti huruf/angka; hanya saat ini teks sebelum kursor dibaca untuk spasi ganda. */
-    private var spaceAfterWord = false
+    /**
+     * Teks sebelum kursor mungkin berakhir dengan spasi. Hanya false setelah tombol karakter non-spasi,
+     * jadi tap spasi pertama setelah pengetikan biasa tidak membaca target. Semua jalur lain yang
+     * mengubah teks (saran, folder, tempel, hapus, pindah kursor, Enter, dst.) menyetelnya ke true,
+     * sehingga spasi ganda selalu dicek dari teks editor yang sebenarnya.
+     */
+    private var mayEndWithSpace = true
     // Live preview buffer for the 3rd suggestion column (tracks all non-whitespace characters currently being typed)
     private val livePreviewBuffer = StringBuilder(64)
 
@@ -446,8 +449,7 @@ class KeyboardController(
         onCopyResult: (String) -> Unit = {},
         onPasteRequest: (() -> Unit)? = null
     ) {
-        spaceAfterWord = false
-        lastCharWasAlnum = false
+        mayEndWithSpace = true
         if (ctrlState != CtrlState.OFF && rawChar.length == 1 && rawChar[0].isLetter()) {
             val lower = rawChar[0].lowercaseChar()
             if (lower !in CTRL_ALLOWED_LETTERS) {
@@ -515,7 +517,7 @@ class KeyboardController(
 
         val output = formatOutput(letterTransformed, settings)
         target.commitText(output)
-        lastCharWasAlnum = rawChar.length == 1 && rawChar[0].isLetterOrDigit()
+        mayEndWithSpace = output.isEmpty() || output.last().isWhitespace()
         clearSelectedPreview()
 
         if (shiftState == ShiftState.SHIFTED) {
@@ -569,21 +571,18 @@ class KeyboardController(
     ) {
         if (ctrlState != CtrlState.OFF) resetCtrlMode()
         // Spasi kedua setelah huruf/angka ("kata  ") menjadi ". ". Teks sebelum kursor hanya dibaca
-        // saat spasi sebelumnya mengikuti huruf/angka, jadi pengetikan biasa tidak membaca target.
-        val wasAfterWord = lastCharWasAlnum
-        val isDoubleSpaceAfterWord = spaceAfterWord && !isPasswordField && run {
+        // saat teks mungkin berakhir spasi, jadi pengetikan biasa tidak membaca target.
+        val isDoubleSpaceAfterWord = mayEndWithSpace && !isPasswordField && selectedPreviewText.isEmpty() && run {
             val before = target.getTextBeforeCursor(2)
             before.length == 2 && before[1] == ' ' && before[0].isLetterOrDigit()
         }
         if (isDoubleSpaceAfterWord) {
             target.deleteBeforeCursor(1)
             target.commitText(". ")
-            spaceAfterWord = false
         } else {
             target.commitText(" ")
-            spaceAfterWord = wasAfterWord
         }
-        lastCharWasAlnum = false
+        mayEndWithSpace = true
         clearSelectedPreview()
         localContextValid = true
         clearLocalWordBuffer()
@@ -596,6 +595,7 @@ class KeyboardController(
         personalEntries: List<PersonalDictionaryEntry>
     ) {
         if (ctrlState != CtrlState.OFF) resetCtrlMode()
+        mayEndWithSpace = true
         target.deleteSingleCodePointBeforeCursor()
         clearSelectedPreview()
         if (livePreviewBuffer.isNotEmpty()) {
@@ -625,6 +625,7 @@ class KeyboardController(
         personalEntries: List<PersonalDictionaryEntry>
     ) {
         if (ctrlState != CtrlState.OFF) resetCtrlMode()
+        mayEndWithSpace = true
         target.insertNewline()
         clearSelectedPreview()
         localContextValid = true
@@ -638,6 +639,7 @@ class KeyboardController(
         personalEntries: List<PersonalDictionaryEntry>
     ) {
         if (ctrlState != CtrlState.OFF) resetCtrlMode()
+        mayEndWithSpace = true
         target.performEnterAction(enterActionType)
         clearSelectedPreview()
         localContextValid = true
@@ -712,6 +714,7 @@ class KeyboardController(
     }
 
     private fun replaceCurrentWordForSuggestion(commitValue: String) {
+        mayEndWithSpace = true
         val rawLen: Int
         val plainWord: String
         if (localContextValid) {
@@ -731,6 +734,7 @@ class KeyboardController(
 
     fun onSpacebarTrackpadStep(steps: Int) {
         if (steps != 0) {
+            mayEndWithSpace = true
             invalidateLocalWordCache()
             clearSelectedPreview()
             target.moveCursor(steps, extendSelection = false)
@@ -740,6 +744,7 @@ class KeyboardController(
     fun onSelectAll() {
         localContextValid = false
         clearLocalWordBuffer()
+        mayEndWithSpace = true
         target.selectAll()
         syncSelectedPreviewFromTarget(hasSelectionHint = null)
     }
@@ -754,6 +759,7 @@ class KeyboardController(
         settings: KeyboardSettings,
         personalEntries: List<PersonalDictionaryEntry>
     ): String {
+        mayEndWithSpace = true
         val cutText = target.cut()
         invalidateLocalWordCache()
         refreshState(settings, personalEntries)
@@ -765,6 +771,7 @@ class KeyboardController(
         settings: KeyboardSettings,
         personalEntries: List<PersonalDictionaryEntry>
     ) {
+        mayEndWithSpace = true
         try {
             if (fallbackText.length >= TextChunker.DIRECT_PASTE_MAX_CHARS) {
                 for (chunk in TextChunker.splitForChunkedPaste(fallbackText)) {
@@ -787,6 +794,7 @@ class KeyboardController(
         personalEntries: List<PersonalDictionaryEntry>
     ) {
         if (text.isEmpty()) return
+        mayEndWithSpace = true
         try {
             if (text.length < TextChunker.DIRECT_PASTE_MAX_CHARS) {
                 target.commitText(text)
@@ -807,6 +815,7 @@ class KeyboardController(
         personalEntries: List<PersonalDictionaryEntry>
     ) {
         if (text.isEmpty()) return
+        mayEndWithSpace = true
         try {
             if (text.length < TextChunker.DIRECT_PASTE_MAX_CHARS) {
                 target.commitText(text)
