@@ -236,5 +236,6 @@
     <string name="generator_preview">Pratinjau (26 kata sandi)</string>
     <string name="generator_regenerate">Acak ulang</string>
     <string name="generator_saved_result">%1$d tersimpan, %2$d dilewati karena sudah ada.</string>
-    <string name="err_generator_folder">Folder ini tidak bisa menerima kata sandi hasil generator.</string>
+    <string name="err_generator_folder">Kata sandi hasil generator hanya bisa disimpan ke subfolder pwd.</string>
+    <string name="generator_no_subfolder">Buat subfolder di pwd dulu. Kata sandi hasil generator hanya bisa disimpan ke subfolder pwd.</string>
 </resources>

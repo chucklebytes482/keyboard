@@ -37,7 +37,7 @@ import runee.`fun`.keyboard.data.PasswordGenerator
 
 /**
  * Generator kata sandi massal: pilih panjang, lihat 26 kata, lalu pilih folder tujuan.
- * Simpan tidak aktif sebelum folder dipilih.
+ * folderOptions hanya berisi subfolder pwd. Simpan tidak aktif sebelum folder dipilih.
  */
 @Composable
 internal fun PasswordGeneratorDialog(
@@ -92,6 +92,14 @@ internal fun PasswordGeneratorDialog(
                             modifier = Modifier.testTag("generator_folder_${option.replace('/', '_')}")
                         )
                     }
+                }
+                if (folderOptions.isEmpty()) {
+                    Text(
+                        stringResource(R.string.generator_no_subfolder),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("generator_no_subfolder")
+                    )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {

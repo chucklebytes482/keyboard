@@ -203,7 +203,7 @@ fun DictionaryScreen(
     }
     val moveAction: (() -> Unit)? = if (canMoveHere) ({ showMoveDialog = true }) else null
 
-    // Folder tujuan generator kata sandi: folder umum dan subfolder, tanpa totp, env, phrs, num, dan tmp.
+    // Folder tujuan generator kata sandi: hanya subfolder pwd.
     val generatorTargets = remember(allOrderedFolders) {
         allOrderedFolders.filter { SettingsRepository.acceptsGeneratedPasswords(it) }
     }

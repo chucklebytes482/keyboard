@@ -348,7 +348,8 @@ class SettingsRepository(
         val requestedSubfolder = splitSubfolderPath(folder)
         val targetFolder = requestedSubfolder?.first ?: normalizeFolderPath(folder)
         val targetSubfolder = requestedSubfolder?.second.orEmpty()
-        require(acceptsGeneratedPasswords(targetFolder)) { KeyboardApp.getString(R.string.err_generator_folder) }
+        // Harus jalur subfolder pwd penuh: folder utama pwd tidak boleh lolos hanya karena induknya pwd.
+        require(acceptsGeneratedPasswords(folder)) { KeyboardApp.getString(R.string.err_generator_folder) }
         var saved = 0
         var skipped = 0
         dataStore.edit { prefs ->
@@ -1025,11 +1026,11 @@ class SettingsRepository(
         fun isShortcutLockedFolder(folder: String): Boolean = normalizeFolderPath(folder) in AUTO_SHORTCUT_FOLDERS
 
         /**
-         * Folder yang boleh menerima kata sandi dari generator: pwd, snip, folder kustom, dan subfolder pwd/snip.
-         * Tidak untuk totp, env, phrs, num (format khusus) dan tmp (sampah).
+         * Hanya subfolder pwd (jalur "pwd/Nama") yang boleh menerima kata sandi dari generator.
+         * Folder utama pwd, snip, folder kustom, dan subfolder lain ditolak.
          */
         fun acceptsGeneratedPasswords(folder: String): Boolean =
-            normalizeFolderPath(folder) !in setOf(FOLDER_A2F, FOLDER_ENV, FOLDER_PHRS, FOLDER_NOMOR, FOLDER_SAMPAH)
+            parentFolderOf(folder) == FOLDER_KATA_SANDI
 
         /** Kunci pembanding duplikat. A2F dan env pakai email + website; entri lain pakai kata. */
         private fun duplicateKey(word: String, folder: String): String {

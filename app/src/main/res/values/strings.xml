@@ -235,5 +235,6 @@
     <string name="generator_preview">Preview (26 passwords)</string>
     <string name="generator_regenerate">Regenerate</string>
     <string name="generator_saved_result">%1$d saved, %2$d skipped because they already exist.</string>
-    <string name="err_generator_folder">This folder cannot receive generated passwords.</string>
+    <string name="err_generator_folder">Generated passwords can only be saved to a pwd subfolder.</string>
+    <string name="generator_no_subfolder">Create a subfolder in pwd first. Generated passwords can only be saved to a pwd subfolder.</string>
 </resources>
