@@ -28,7 +28,7 @@ Keyboard adalah keyboard Android yang ringan dan cepat. Ada tombol Ctrl di baris
 - Kata sandi di folder pwd: ketik pwd lalu huruf awal entri. Semua entri dengan huruf awal yang sama berbagi pintasan.
 - Nomor di folder num: ketik num untuk melihat semua nomor. Ketik num lalu 1 digit terakhir nomor (mis. num6) untuk menyaring nomor yang berakhiran 6. Nomor baru harus minimal 10 digit.
 - Kredensial di folder env: ketik env, lalu domain situs, lalu huruf pertama email. Contoh: envgithubb untuk email yang diawali b dengan situs github.com. Ketik env saja untuk melihat semua kredensial.
-- Akun di folder totp: pola yang sama dengan env, diawali totp. Contoh: totpgooglea.
+- Akun di folder totp: pola yang sama dengan env, diawali totp. Ketik totp lalu domain (mis. totpgoogle) untuk semua akun di domain itu. Tambahkan huruf pertama email (mis. totpgooglea) untuk satu akun.
 
 Pintasan tidak mengganti teks otomatis. Entri muncul di bilah saran, lalu ketuk untuk memasukkannya. Kata sandi dan kredensial tidak muncul saat kolom masih kosong.
 

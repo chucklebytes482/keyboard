@@ -965,10 +965,9 @@ private fun DictionaryItemCard(
                     }
                 }
             }
-            // Kode A2F di pojok kanan kartu: akun totp (atau yang ada di Sampah) yang belum mengisi website.
-            val a2fWebsiteBlank = entry.word.split('\n').getOrElse(1) { "" }.isBlank()
-            if (a2fWebsiteBlank && (SettingsRepository.normalizeFolderPath(entry.folder) == SettingsRepository.FOLDER_A2F ||
-                SettingsRepository.normalizeFolderPath(entry.trashedFrom) == SettingsRepository.FOLDER_A2F)
+            // Kode A2F di pojok kanan kartu: semua akun totp (atau yang ada di Sampah), dengan atau tanpa website.
+            if (SettingsRepository.normalizeFolderPath(entry.folder) == SettingsRepository.FOLDER_A2F ||
+                SettingsRepository.normalizeFolderPath(entry.trashedFrom) == SettingsRepository.FOLDER_A2F
             ) {
                 A2fCodeText(entry)
             }

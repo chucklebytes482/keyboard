@@ -28,7 +28,7 @@ Keyboard is a light, fast Android keyboard. It has a Ctrl key on the bottom row,
 - Passwords in the pwd folder: type pwd, then the first letter of the entry. Entries that start with the same letter share the shortcut.
 - Numbers in the num folder: type num to see all numbers. Type num and the last digit of a number (e.g. num6) to filter numbers ending in 6. New numbers need at least 10 digits.
 - Credentials in the env folder: type env, then the site's main domain, then the first letter of the email. Example: envgithubb for an email starting with b on github.com. Type env alone to see all credentials.
-- Accounts in the totp folder: the same pattern, starting with totp. Example: totpgooglea.
+- Accounts in the totp folder: the same pattern, starting with totp. Type totp and the domain (e.g. totpgoogle) for all accounts on that domain. Add the first letter of the email (e.g. totpgooglea) for one account.
 
 Shortcuts do not replace text automatically. The entry appears in the suggestion bar, and you tap it to insert it. Passwords and credentials do not show up when the field is empty.
 

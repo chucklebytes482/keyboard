@@ -192,8 +192,8 @@ class AutoShortcutTest {
         assertEquals(words, DictionaryEngine.findPagedShortcutWords("envgithub", env + a2f))
         assertEquals(words, DictionaryEngine.findPagedShortcutWords("env", env + a2f))
         assertEquals((7 downTo 1).map { "a$it" }, DictionaryEngine.findA2fEntries("totpgithubu", env + a2f).map { it.id })
-        // Totp tanpa huruf email tidak cocok: pintasan totp selalu domain + huruf email pertama.
-        assertTrue(DictionaryEngine.findA2fEntries("totpgithub", env + a2f).isEmpty())
+        // Totp domain saja menampilkan semua akun domain itu (yang aktif).
+        assertEquals((7 downTo 1).map { "a$it" }, DictionaryEngine.findA2fEntries("totpgithub", env + a2f).map { it.id })
         assertTrue(DictionaryEngine.findPagedShortcutWords("envgit", env).isEmpty())
     }
 
@@ -211,17 +211,18 @@ class AutoShortcutTest {
             a2fAccount("a3", "anto@x.com", "google.com", updated = 3L),
             a2fAccount("a4", "rani@x.com", "googleplay.com", updated = 4L)
         )
-        // Domain saja tidak cocok untuk totp; harus ada huruf email pertama.
-        assertTrue(DictionaryEngine.findA2fEntries("totpgithub", a2f).isEmpty())
+        // Domain saja menampilkan semua akun aktif di domain itu (a5 tanpa seed dan a6 terhapus dilewati).
+        assertEquals(listOf("a2", "a1"), DictionaryEngine.findA2fEntries("totpgithub", a2f).map { it.id })
+        // Domain + huruf email pertama menyaring ke satu akun.
         assertEquals(listOf("a1"), DictionaryEngine.findA2fEntries("totpgithuba", a2f).map { it.id })
         assertEquals(listOf("a2"), DictionaryEngine.findA2fEntries("totpgithubb", a2f).map { it.id })
         assertTrue(DictionaryEngine.findA2fEntries("totpgithubx", a2f).isEmpty())
         assertTrue(DictionaryEngine.findA2fEntries("totpgit", a2f).isEmpty())
         assertTrue(DictionaryEngine.findA2fEntries("totp", a2f).isEmpty())
-        // Batas domain utuh: "totpgoogle" (tanpa huruf) tidak cocok; "totpgooglea" cocok google, bukan googleplay.
-        assertTrue(DictionaryEngine.findA2fEntries("totpgoogle", a2f).isEmpty())
+        // Batas domain utuh: "totpgoogle" hanya google, bukan googleplay; "totpgooglea" cocok google, bukan googleplay.
+        assertEquals(listOf("a3"), DictionaryEngine.findA2fEntries("totpgoogle", a2f).map { it.id })
         assertEquals(listOf("a3"), DictionaryEngine.findA2fEntries("totpgooglea", a2f).map { it.id })
-        assertTrue(DictionaryEngine.findA2fEntries("totpgoogleplay", a2f).isEmpty())
+        assertEquals(listOf("a4"), DictionaryEngine.findA2fEntries("totpgoogleplay", a2f).map { it.id })
         assertEquals(listOf("a4"), DictionaryEngine.findA2fEntries("totpgoogleplayr", a2f).map { it.id })
     }
 

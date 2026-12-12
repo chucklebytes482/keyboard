@@ -120,7 +120,7 @@ object DictionaryEngine {
 
     /**
      * Akun A2F aktif yang cocok dengan [currentWord]. Bentuk kunci dan aturannya: lihat [accountMatches].
-     * "totpgoogle" tidak cocok; "totpgooglea" -> akun google yang emailnya diawali a.
+     * "totpgoogle" -> semua akun google; "totpgooglea" -> akun google yang emailnya diawali a.
      * Pintasan dihitung ulang dari isi entri, jadi kolom pintasan yang tersimpan tidak dipakai untuk mencocokkan.
      * Urutan: yang paling baru diubah.
      */
@@ -139,10 +139,9 @@ object DictionaryEngine {
     /**
      * Akun di [folder] (totp atau env) yang cocok dengan [key] yang sudah huruf kecil. Kode folder = awalan pintasan.
      * - Awalan saja ("totp") tidak cocok dengan apa pun.
-     * - Totp: awalan + label domain + satu huruf ("totpgooglea") cocok dengan akun domain itu yang huruf pertama emailnya a.
-     *   Awalan + label domain saja ("totpgoogle") tidak cocok; tidak ada pintasan totp yang hanya domain.
-     * - Env: awalan + label domain ("envgithub") cocok dengan semua akun domain itu. Env + huruf ("envgithubb")
-     *   cocok dengan akun domain itu yang huruf pertama emailnya b. Huruf ini hanya dicari kalau tidak ada domain
+     * - Totp: awalan + label domain ("totpgoogle") cocok dengan semua akun domain itu. Awalan + label domain + satu huruf
+     *   ("totpgooglea") cocok dengan akun domain itu yang huruf pertama emailnya a.
+     * - Env: sama seperti totp ("envgithub" dan "envgithubb"). Huruf ini hanya dicari kalau tidak ada domain
      *   yang labelnya persis sama dengan sisa kunci.
      * Label domain dicocokkan utuh: "totpgoogle" tidak cocok dengan domain googleplay. Akun tanpa website tidak pernah cocok.
      * Akun tanpa email tidak punya huruf, jadi tidak pernah cocok dengan kunci totp yang diakhiri huruf.
@@ -165,11 +164,9 @@ object DictionaryEngine {
             val letter = SettingsRepository.accountLetterOf(SettingsRepository.accountEmailOf(folder, entry.word))
             accounts.add(AccountRef(entry, domain, letter))
         }
-        // Totp tidak punya pintasan yang hanya domain: kuncinya selalu domain + huruf email.
-        if (folder != SettingsRepository.FOLDER_A2F) {
-            val byDomain = accounts.filter { it.domain == rest }
-            if (byDomain.isNotEmpty()) return byDomain.map { it.entry }
-        }
+        // Awalan + domain utuh menampilkan semua akun domain itu (totp dan env).
+        val byDomain = accounts.filter { it.domain == rest }
+        if (byDomain.isNotEmpty()) return byDomain.map { it.entry }
         val domainPart = rest.dropLast(1)
         val letterPart = rest.last()
         return accounts.filter { it.domain == domainPart && it.letter == letterPart }.map { it.entry }
