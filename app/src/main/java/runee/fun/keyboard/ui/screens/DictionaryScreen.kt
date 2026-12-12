@@ -440,7 +440,7 @@ fun DictionaryScreen(
                         modifier = cardModifier
                     )
                 }
-                if (frasaGridMode) {
+                if (twoColumnGridMode) {
                     items(visibleEntries.chunked(2), key = { row -> "entryrow:${row.first().id}" }) { pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
