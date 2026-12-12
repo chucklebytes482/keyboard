@@ -3,6 +3,8 @@ package runee.`fun`.keyboard.ui.screens
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +41,7 @@ import runee.`fun`.keyboard.data.PasswordGenerator
  * Generator kata sandi massal: pilih panjang, lihat 26 kata, lalu pilih folder tujuan.
  * folderOptions hanya berisi subfolder pwd. Simpan tidak aktif sebelum folder dipilih.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PasswordGeneratorDialog(
     folderOptions: List<String>,
@@ -63,8 +66,9 @@ internal fun PasswordGeneratorDialog(
                 )
 
                 Text(stringResource(R.string.generator_length), style = MaterialTheme.typography.labelLarge)
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     for (n in PasswordGenerator.MIN_LENGTH..PasswordGenerator.MAX_LENGTH) {
@@ -72,7 +76,7 @@ internal fun PasswordGeneratorDialog(
                             selected = length == n,
                             onClick = { length = n },
                             label = { Text(n.toString(), maxLines = 1) },
-                            modifier = Modifier.weight(1f).testTag("generator_length_$n")
+                            modifier = Modifier.testTag("generator_length_$n")
                         )
                     }
                 }
