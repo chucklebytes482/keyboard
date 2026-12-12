@@ -606,6 +606,10 @@ class KeyboardController(
         clearLocalWordBuffer()
         clearLivePreviewBuffer()
         applySuggestionResult(personalEntries)
+        // Panel simbol yang tidak dikunci kembali ke huruf setelah Spasi. Saat dikunci tetap terbuka.
+        if (currentPage == KeyboardPage.SYMBOLS_1 && !symbolsLocked) {
+            setPage(KeyboardPage.QWERTY)
+        }
     }
 
     fun onBackspaceTap(

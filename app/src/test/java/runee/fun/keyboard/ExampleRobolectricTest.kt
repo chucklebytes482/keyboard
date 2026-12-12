@@ -1138,14 +1138,51 @@ class ExampleRobolectricTest {
         assertTrue(r1First.bottom <= r2First.top + 1f)
         assertTrue(r2First.bottom <= r3First.top + 1f)
         assertTrue(r3First.right < r3Last.left)
+    }
 
-        // Unlocked (default): one symbol tap inserts it and returns to QWERTY
-        composeRule.onNodeWithTag("key_1").performClick()
+    // Regresi: satu ketukan simbol tidak lagi menutup panel simbol. Kembali ke huruf lewat Spasi
+    // (kalau tidak dikunci) atau ABC. Saat dikunci, Spasi tidak menutup panel.
+    @Test
+    fun symbolPanel_staysOpenOnSymbolTap_andSpaceReturnsToLetters() {
+        var value = TextFieldValue("")
+        val controller = KeyboardController(
+            TextFieldImeTarget(
+                getValue = { value },
+                setValue = { value = it }
+            )
+        )
+
+        composeRule.setContent {
+            KeyboardTheme {
+                KeyboardView(
+                    controller = controller,
+                    settings = KeyboardSettings(),
+                    personalEntries = emptyList(),
+                    clipboardItems = emptyList(),
+                    onPasteClipboard = {},
+                    onCopySelectionToClipboard = {},
+                )
+            }
+        }
+
         composeRule.waitForIdle()
-        assertEquals("1", value.text)
+        composeRule.onNodeWithTag("key_symbols").performClick()
+        composeRule.waitForIdle()
+
+        // Tidak dikunci (default): ketukan simbol mengetik dan panel tetap terbuka
+        composeRule.onNodeWithTag("key_1").performClick()
+        composeRule.onNodeWithTag("key_2").performClick()
+        composeRule.waitForIdle()
+        assertEquals("12", value.text)
+        composeRule.onNodeWithTag("symbols_panel").assertIsDisplayed()
+
+        // Spasi mengembalikan ke huruf
+        composeRule.onNodeWithTag("key_spacebar").performClick()
+        composeRule.waitForIdle()
+        assertEquals("12 ", value.text)
         composeRule.onNodeWithTag("key_q").assertIsDisplayed()
 
-        // Locked: symbol taps keep the symbol panel open
+        // Dikunci: ketukan simbol dan Spasi sama-sama menjaga panel tetap terbuka
         composeRule.onNodeWithTag("key_symbols").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("key_symbols_lock").performClick()
@@ -1154,15 +1191,24 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("key_/").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("symbols_panel").assertIsDisplayed()
-        assertEquals("1@-/", value.text)
+        assertEquals("12 @-/", value.text)
+        composeRule.onNodeWithTag("key_spacebar").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("symbols_panel").assertIsDisplayed()
+        assertEquals("12 @-/ ", value.text)
 
-        // Bottom-left 'ABC' returns to QWERTY and clears the lock
+        // ABC kembali ke huruf dan menghapus kunci
         composeRule.onNodeWithTag("key_symbols").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("key_q").assertIsDisplayed()
+
+        // Setelah ABC, panel baru tidak dikunci: Spasi kembali ke huruf
         composeRule.onNodeWithTag("key_symbols").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("key_/").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("symbols_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("key_spacebar").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("key_q").assertIsDisplayed()
     }

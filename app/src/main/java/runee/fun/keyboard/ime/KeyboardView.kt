@@ -1683,9 +1683,7 @@ private fun SymbolsKeyboardGrid(
                                         onCopyResult = onCopySelectionToClipboard,
                                         onPasteRequest = onRequestCtrlPaste
                                     )
-                                    if (!controller.symbolsLocked) {
-                                        controller.setPage(KeyboardPage.QWERTY)
-                                    }
+                                    // Panel simbol tetap terbuka; kembali ke huruf lewat Spasi (atau ABC).
                                 },
                                 modifier = Modifier.weight(1f)
                             )

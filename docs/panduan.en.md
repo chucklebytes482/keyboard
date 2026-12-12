@@ -54,7 +54,7 @@ Text you copy is kept in the Clipboard panel. The history lives in memory only. 
 
 Tap ?123 to open the symbol panel. It has numbers and symbols.
 
-By default, tapping a symbol returns you to the letter keyboard. To type several symbols in a row, tap the lock key at the start of the third row of the symbol panel. While it is locked, the panel stays open after each symbol. Tap the lock again to unlock it, or tap ABC to go back to letters.
+By default, tapping a symbol keeps the symbol panel open, so you can type several symbols in a row. The keyboard returns to letters when you press Space. Tap ABC to go back to letters at any time. The lock key at the start of the third row of the symbol panel keeps the panel open when Space is pressed. Tap the lock again to unlock it.
 
 Slide the Space key left or right to move the cursor. Tap Space twice after a word to insert a period and a space (". "). The bottom-row key is a comma. Hold Delete to keep deleting.
 

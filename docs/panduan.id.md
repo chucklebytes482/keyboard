@@ -54,7 +54,7 @@ Teks yang Anda salin tersimpan di panel Papan Klip. Riwayat ini hanya ada di mem
 
 Ketuk ?123 untuk membuka panel simbol. Panel berisi angka dan simbol.
 
-Secara default, setelah mengetuk satu simbol, keyboard kembali ke huruf. Untuk mengetik beberapa simbol berurutan, ketuk tombol kunci di awal baris ketiga panel simbol. Saat terkunci, panel tetap terbuka setelah tiap simbol. Ketuk kunci lagi untuk membukanya, atau ketuk ABC untuk kembali ke huruf.
+Secara default, mengetuk simbol tidak menutup panel simbol, jadi Anda bisa mengetik beberapa simbol berurutan. Keyboard kembali ke huruf setelah Anda menekan Spasi. Ketuk ABC untuk kembali ke huruf kapan saja. Tombol kunci di awal baris ketiga panel simbol menahan panel tetap terbuka saat Spasi ditekan. Ketuk kunci lagi untuk membukanya.
 
 Geser tombol Spasi ke kiri atau kanan untuk menggerakkan kursor. Ketuk dua kali tombol spasi untuk menambahkan titik diikuti satu spasi. Tombol di baris bawah adalah koma. Tahan tombol Hapus untuk menghapus terus-menerus.
 
