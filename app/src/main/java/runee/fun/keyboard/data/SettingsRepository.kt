@@ -666,7 +666,11 @@ class SettingsRepository(
             for (i in updated.indices) {
                 val e = updated[i]
                 if (e.id !in entryIds || e.deleted || normalizeFolderPath(e.folder) != FOLDER_SAMPAH) continue
-                val target = normalizeFolderPath(e.trashedFrom)
+                // Jalur asal bisa "pwd/Nama" (subfolder) atau folder utama; subfolder dipulihkan beserta namanya.
+                val origin = normalizeFolderListItem(e.trashedFrom)
+                val split = splitSubfolderPath(origin)
+                val target = split?.first ?: origin
+                val subfolder = split?.second.orEmpty()
                 // Frasa tidak bisa dibaca atau sudah ada aktif di folder frasa: tetap di Sampah.
                 if (target == FOLDER_PHRS) {
                     val key = frasaPhraseOf(e)?.let { frasaPhraseKey(it) } ?: continue
@@ -674,8 +678,8 @@ class SettingsRepository(
                 }
                 val shortcut = if (isShortcutLockedFolder(target)) autoShortcut(target, e.word)
                 else e.shortcut.trim().lowercase(Locale.ROOT)
-                updated[i] = e.copy(folder = target, trashedFrom = "", subfolder = "", shortcut = shortcut, updatedAtMillis = now)
-                if (target.isNotEmpty()) restoredTargets.add(target)
+                updated[i] = e.copy(folder = target, trashedFrom = "", subfolder = subfolder, shortcut = shortcut, updatedAtMillis = now)
+                if (origin.isNotEmpty()) restoredTargets.add(origin)
             }
             val finalFolders = normalizeOrderedFolders(
                 parseFolderList(prefs[Keys.FOLDERS_JSON]) + restoredTargets,
@@ -695,8 +699,13 @@ class SettingsRepository(
     ): List<PersonalDictionaryEntry> = current.map { entry ->
         val norm = normalizeFolderPath(entry.folder)
         if (!entry.deleted && norm != FOLDER_SAMPAH && (entry.id in ids || entryFolderPath(entry) in folders)) {
-            // Subfolder ikut hilang; entri kembali ke folder utama lewat trashedFrom.
-            entry.copy(folder = FOLDER_SAMPAH, subfolder = "", trashedFrom = norm, updatedAtMillis = now)
+            // Subfolder ikut ke Sampah sebagai jalur "pwd/Nama" di trashedFrom, supaya pulihnya kembali ke subfolder yang sama.
+            entry.copy(
+                folder = FOLDER_SAMPAH,
+                subfolder = "",
+                trashedFrom = normalizeFolderListItem(entryFolderPath(entry)),
+                updatedAtMillis = now
+            )
         } else {
             entry
         }

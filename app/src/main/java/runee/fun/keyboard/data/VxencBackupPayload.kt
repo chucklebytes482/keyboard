@@ -118,7 +118,7 @@ internal data class PortableBackupEntry(val entry: PersonalDictionaryEntry, val 
             val id = row.get("id") as String
             val word = row.get("word") as String
             val folder = SettingsRepository.normalizeFolderPath(row.get("folder") as String)
-            val trashedFrom = SettingsRepository.normalizeFolderPath(if (row.has("trashedFrom")) row.get("trashedFrom") as String else "")
+            val trashedFrom = SettingsRepository.normalizeFolderListItem(if (row.has("trashedFrom")) row.get("trashedFrom") as String else "")
             val deleted = row.get("deleted") as Boolean
             // Subfolder hanya sah untuk entri aktif di folder utama pwd atau snip.
             val subfolder = if (row.has("subfolder")) SettingsRepository.normalizeSubfolderName(row.get("subfolder") as String) else ""

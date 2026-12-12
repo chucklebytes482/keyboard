@@ -254,7 +254,26 @@ class SubfolderTest {
             val trashed = repo.dictionaryFlow.first().single { it.id == "a" }
             assertEquals(SettingsRepository.FOLDER_SAMPAH, trashed.folder)
             assertEquals("", trashed.subfolder)
-            assertEquals(pwd, trashed.trashedFrom)
+            assertEquals("pwd/Bank", trashed.trashedFrom)
+        }
+
+        @Test
+        fun deletingSubfolderMovesItsEntriesToTrashAndRestoringRecreatesIt() = runTest {
+            val repo = newRepository(
+                """[{"id":"a","word":"Satu","folder":"pwd","shortcut":"sa","subfolder":"Bank","updatedAtMillis":1}]"""
+            )
+            assertTrue("pwd/Bank" in repo.foldersFlow.first())
+            repo.deleteEntriesAndFolders(emptySet(), setOf("pwd/Bank"))
+            val trashed = repo.dictionaryFlow.first().single { it.id == "a" }
+            assertEquals(SettingsRepository.FOLDER_SAMPAH, trashed.folder)
+            assertFalse("pwd/Bank" in repo.foldersFlow.first())
+
+            repo.restoreFromTrash(setOf("a"))
+            val restored = repo.dictionaryFlow.first().single { it.id == "a" }
+            assertEquals(pwd, restored.folder)
+            assertEquals("Bank", restored.subfolder)
+            assertEquals("", restored.trashedFrom)
+            assertTrue("pwd/Bank" in repo.foldersFlow.first())
         }
     }
 }
