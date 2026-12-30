@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "owner": "chucklebytes482",
+  "repo": "keyboard",
+  "branch": "main",
+  "sourceSha": "0515b098ecb63bc2cad572e5f810d4229b95deb4",
+  "sourceShortSha": "0515b09",
+  "previewCommit": "c75b9d4",
+  "synced": false,
+  "packageName": "runee.fun.keyboard",
+  "gateRunId": "52704834777",
+  "builtAt": "2026-12-30T07:48:04Z",
+  "entry": "index.html"
+}
