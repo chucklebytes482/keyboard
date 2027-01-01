@@ -26,6 +26,24 @@ class TestPreviewScreenshot(unittest.TestCase):
             for terlarang in ("<script", "<button", "<a ", "onclick"):
                 self.assertNotIn(terlarang, html_text)
             self.assertEqual(json.loads((out / "catalog.json").read_text())["items"], ["Beranda"])
+    def test_workflow_screenshot_di_luar_workspace(self):
+        # Regresi: unduhan ke workspace sebelum actions/checkout terhapus
+        # saat checkout membersihkan workspace, sehingga find sesudahnya
+        # kosong. Screenshot wajib di $RUNNER_TEMP (di luar workspace).
+        import re
+        workflow = (Path(__file__).parent.parent
+                    / ".github/workflows/preview-sync.yml").read_text()
+        unduh = re.search(r"gh run download .*?-D\s+(\S+)", workflow)
+        self.assertIsNotNone(unduh, "langkah gh run download tidak ditemukan")
+        tujuan = unduh.group(1).strip('"')
+        checkout = workflow.index("actions/checkout@")
+        if unduh.start() < checkout:
+            self.assertTrue(
+                tujuan.startswith("$RUNNER_TEMP/"),
+                f"unduhan sebelum checkout harus ke $RUNNER_TEMP, bukan {tujuan!r}")
+        self.assertNotIn("-D emulator-screenshot", workflow)
+        self.assertNotIn("find emulator-screenshot", workflow)
+        self.assertIn('find "$RUNNER_TEMP/emulator-screenshot"', workflow)
     def test_screenshot_hilang_gagal(self):
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaises(SystemExit):

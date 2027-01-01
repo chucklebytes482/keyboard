@@ -34,14 +34,15 @@ jobs:
             echo "::error::Quality Gate HEAD main belum hijau." >&2; exit 1
           fi
           echo "MAIN_SHA=$MAIN_SHA" >> "$GITHUB_ENV"
-          gh run download "$GATE_RUN" -R "$REPO" -n emulator-smoke -D emulator-screenshot
+          # $RUNNER_TEMP di luar workspace: checkout berikutnya membersihkan workspace.
+          gh run download "$GATE_RUN" -R "$REPO" -n emulator-smoke -D "$RUNNER_TEMP/emulator-screenshot"
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.MAIN_SHA }}
       - name: Bangun bundel preview screenshot (tanpa klik)
         run: |
           set -euo pipefail
-          SHOT=$(find emulator-screenshot -name '*.png' | sort | head -n1)
+          SHOT=$(find "$RUNNER_TEMP/emulator-screenshot" -name '*.png' | sort | head -n1)
           test -n "$SHOT"
           python3 scripts/test_buat_preview_screenshot.py
           python3 scripts/buat_preview_screenshot.py --screenshot "$SHOT" --out preview-dist \
