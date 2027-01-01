@@ -25,7 +25,7 @@ def katalog(root: Path):
                 m = re.match(r"##\s+(.+)", line)
                 if m and m.group(1).strip() not in items:
                     items.append(m.group(1).strip())
-    return items[:24]
+    return items[:8]  # katalog ringkas: preview ringan
 
 def bangun(root, screenshot, out, repo, sha, package):
     screenshot = Path(screenshot)

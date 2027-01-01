@@ -44,6 +44,14 @@ class TestPreviewScreenshot(unittest.TestCase):
         self.assertNotIn("-D emulator-screenshot", workflow)
         self.assertNotIn("find emulator-screenshot", workflow)
         self.assertIn('find "$RUNNER_TEMP/emulator-screenshot"', workflow)
+    def test_katalog_ringkas_maks_delapan(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td); (root / "preview/src/data").mkdir(parents=True)
+            labels = ",".join("{label:'Item%d'}" % i for i in range(20))
+            (root / "preview/src/data/appCatalog.ts").write_text("export const x=["+labels+"]")
+            shot = root / "smoke.png"; png(shot); out = root / "dist"
+            bangun(root, shot, out, "o/r", "abcdef123456", "p")
+            self.assertEqual(len(json.loads((out / "catalog.json").read_text())["items"]), 8)
     def test_screenshot_hilang_gagal(self):
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaises(SystemExit):
