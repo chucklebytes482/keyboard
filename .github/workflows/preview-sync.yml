@@ -1,8 +1,8 @@
 name: Preview Sync
 
-# Bundel preview screenshot statis dari screenshot emulator gate terakhir,
+# Bundel preview katalog Markdown dari sumber katalog repo,
 # diterbitkan ke cabang orphan preview-dist. Manual saja; jalur otomatisnya
-# job preview-screenshot di release.yml sesudah rilis terbit.
+# job preview-katalog di release.yml sesudah rilis terbit.
 on:
   workflow_dispatch:
 
@@ -16,11 +16,11 @@ concurrency:
 
 jobs:
   sync-preview-bundle:
-    name: Build & publish preview-dist (screenshot)
+    name: Build & publish preview-dist (katalog)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Verifikasi gate HEAD main hijau + ambil screenshot emulatornya
+      - name: Verifikasi gate HEAD main hijau
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -34,18 +34,14 @@ jobs:
             echo "::error::Quality Gate HEAD main belum hijau." >&2; exit 1
           fi
           echo "MAIN_SHA=$MAIN_SHA" >> "$GITHUB_ENV"
-          # $RUNNER_TEMP di luar workspace: checkout berikutnya membersihkan workspace.
-          gh run download "$GATE_RUN" -R "$REPO" -n emulator-smoke -D "$RUNNER_TEMP/emulator-screenshot"
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.MAIN_SHA }}
-      - name: Bangun bundel preview screenshot (tanpa klik)
+      - name: Bangun bundel preview katalog Markdown
         run: |
           set -euo pipefail
-          SHOT=$(find "$RUNNER_TEMP/emulator-screenshot" -name '*.png' | sort | head -n1)
-          test -n "$SHOT"
-          python3 scripts/test_buat_preview_screenshot.py
-          python3 scripts/buat_preview_screenshot.py --screenshot "$SHOT" --out preview-dist \
+          python3 scripts/test_buat_preview_katalog.py
+          python3 scripts/buat_preview_katalog.py --out preview-dist \
             --repo "${{ github.repository }}" --sha "$MAIN_SHA" --package "runee.fun.keyboard"
       - name: Terbitkan ke cabang orphan preview-dist
         env:
@@ -59,7 +55,7 @@ jobs:
           git -C "$WORK_DIR" config user.name "chucklebytes482"
           git -C "$WORK_DIR" config user.email "305380196+chucklebytes482@users.noreply.github.com"
           git -C "$WORK_DIR" add -A
-          git -C "$WORK_DIR" commit -m "Sync preview screenshot @ ${MAIN_SHA:0:7}"
+          git -C "$WORK_DIR" commit -m "Sync preview katalog @ ${MAIN_SHA:0:7}"
           GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
           GIT_CONFIG_VALUE_0="Authorization: Basic ${AUTH_B64}" \
             git -C "$WORK_DIR" push --force "https://github.com/${REPO_FULL}.git" HEAD:refs/heads/preview-dist

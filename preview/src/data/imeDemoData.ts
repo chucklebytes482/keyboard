@@ -121,12 +121,12 @@ export const DEMO_SUGGESTION_SETS: Record<
     ],
   },
   totp: {
-    label: 'Pelengkapan totp ("totpg", totp+a–z)',
+    label: 'Pelengkapan mfa ("mfag", mfa+a–z)',
     items: [
-      { display: 'totpgemini', insert: 'totpgemini', activatesA2f: true },
-      { display: 'totpgithub', insert: 'totpgithub', activatesA2f: true },
-      { display: 'totpgitlab', insert: 'totpgitlab', activatesA2f: true },
-      { display: 'totpgoogle', insert: 'totpgoogle', activatesA2f: true },
+      { display: 'mfagemini', insert: 'mfagemini', activatesA2f: true },
+      { display: 'mfagithub', insert: 'mfagithub', activatesA2f: true },
+      { display: 'mfagitlab', insert: 'mfagitlab', activatesA2f: true },
+      { display: 'mfagoogle', insert: 'mfagoogle', activatesA2f: true },
     ],
   },
 };

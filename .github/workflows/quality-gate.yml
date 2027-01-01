@@ -197,7 +197,7 @@ jobs:
           script: bash scripts/smoke_test.sh
 
       - name: Simpan tangkapan layar smoke
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: emulator-smoke

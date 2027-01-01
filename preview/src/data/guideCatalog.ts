@@ -132,4 +132,14 @@ export const GUIDE_STEPS: GuideStepSpec[] = [
     tipId: 'Telusuri folder kamus, pilih entri, atau buka menu pengaturan dari layar utama.',
     tipEn: 'Browse dictionary folders, select entries, or try the main screens.',
   },
+  {
+    id: 'ai-text-actions',
+    featureId: 'ime-ai-actions',
+    titleId: 'Aksi AI Teks pada Sorotan',
+    titleEn: 'AI Text Actions on Selection',
+    summaryId: 'Sorot teks untuk Fix, ID↔EN, atau Formal bila API key Gemini tersimpan; hasil bisa di-Undo.',
+    summaryEn: 'Select text for Fix, ID↔EN, or Formal when a Gemini API key is saved; results can be undone.',
+    tipId: 'Atur API key di blok AI Teks pada Setelan.',
+    tipEn: 'Set the API key in the AI Text block in Settings.',
+  },
 ];

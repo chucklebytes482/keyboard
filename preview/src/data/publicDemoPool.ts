@@ -8,10 +8,10 @@ export function pickOne<T>(items: readonly T[]): T {
 }
 
 export const MFA_ACCOUNTS = [
-  { site: 'docs.northwind.test', email: 'siti@northwind.test', shortcut: 'totpnorths', code: '492 817' },
-  { site: 'mail.acme.test', email: 'budi@acme.test', shortcut: 'totpacmeb', code: '730 154' },
-  { site: 'atlas.harbor.test', email: 'maya@harbor.test', shortcut: 'totpatlasm', code: '618 293' },
-  { site: 'board.northwind.test', email: 'alex@northwind.test', shortcut: 'totpboarda', code: '845 062' },
+  { site: 'docs.northwind.test', email: 'siti@northwind.test', shortcut: 'mfanorths', code: '492 817' },
+  { site: 'mail.acme.test', email: 'budi@acme.test', shortcut: 'mfaacmeb', code: '730 154' },
+  { site: 'atlas.harbor.test', email: 'maya@harbor.test', shortcut: 'mfaatlasm', code: '618 293' },
+  { site: 'board.northwind.test', email: 'alex@northwind.test', shortcut: 'mfaboarda', code: '845 062' },
 ] as const;
 
 export const SNIP_TEXTS = [

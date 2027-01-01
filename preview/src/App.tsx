@@ -158,30 +158,58 @@ export default function App() {
   };
 
   const buildPromptText = () => {
-    const targetName =
-      selectedLogic?.kotlinName ?? selectedSub?.kotlinName ?? activeFeature.primaryFunction;
-    const targetFile = selectedLogic?.filePath ?? selectedSub?.filePath ?? activeFeature.filePath;
-    const targetLine = selectedLogic?.line ?? selectedSub?.line ?? activeFeature.line;
-    const targetTag = selectedLogic
-      ? undefined
-      : selectedSub?.testTag ?? activeFeature.testTags[0];
-
-    const featureTitle = lang === 'id' ? activeFeature.titleId : activeFeature.titleEn;
-    const targetTitle = selectedLogic
-      ? `${featureTitle} › ${selectedLogic.kotlinName}`
+    const f = activeFeature;
+    const title = lang === 'id' ? f.titleId : f.titleEn;
+    const focus = selectedLogic
+      ? `\n- Fokus terpilih: \`${selectedLogic.kotlinName}\` (\`${REPO_INFO.sourcePrefix}${selectedLogic.filePath}:${selectedLogic.line}\`)`
       : selectedSub
-        ? `${featureTitle} › ${selectedSub.label}`
-        : featureTitle;
-    const tagPart = targetTag ? ` | testTag: ${targetTag}` : '';
-    const cleanNote = note.trim();
-
-    return [
-      `Repo: ${REPO_INFO.owner}/${REPO_INFO.repo}`,
+        ? `\n- Fokus terpilih: **${selectedSub.label}** — \`${selectedSub.kotlinName}\` (\`${REPO_INFO.sourcePrefix}${selectedSub.filePath}:${selectedSub.line}\`)`
+        : '';
+    const lines = [
+      `# Prompt perbaikan UI — ${title}`,
       '',
-      lang === 'id' ? 'Perintah perbaikan UI:' : 'UI fix instruction:',
-      `1. [${targetTitle}] ${targetName} (${REPO_INFO.sourcePrefix}${targetFile}:${targetLine}${tagPart})`,
-      cleanNote ? `   -> ${cleanNote}` : '   -> ',
-    ].join('\n');
+      '## Target',
+      '',
+      `- Repo: \`${REPO_INFO.owner}/${REPO_INFO.repo}\``,
+      `- Paket aplikasi: \`${REPO_INFO.packageName}\``,
+      `- ID katalog: \`${f.id}\``,
+      `- Kategori: \`${f.category}\``,
+      `- Path utama: \`${REPO_INFO.sourcePrefix}${f.filePath}:${f.line}\``,
+      `- Fungsi/composable utama: \`${f.primaryFunction}\`` + focus,
+      '',
+      '## Keadaan UI saat ini',
+      '',
+      f.shortDesc,
+    ];
+    if (f.subComponents.length) {
+      lines.push('', '## Subkomponen', '');
+      for (const s of f.subComponents) {
+        lines.push(`- **${s.label}** — \`${s.kotlinName}\` (\`${REPO_INFO.sourcePrefix}${s.filePath}:${s.line}\`)`);
+        lines.push(`  - Peran: ${s.role}`);
+        if (s.testTag) lines.push(`  - Test tag: \`${s.testTag}\``);
+      }
+    }
+    if (f.relatedLogic.length) {
+      lines.push('', '## Logika terkait', '');
+      for (const r of f.relatedLogic) {
+        lines.push(`- \`${r.kotlinName}\` (\`${REPO_INFO.sourcePrefix}${r.filePath}:${r.line}\`)`);
+        lines.push(`  - Catatan: ${r.note}`);
+      }
+    }
+    if (f.testTags.length) lines.push('', '## Test tag', '', ...f.testTags.map((x) => `- \`${x}\``));
+    lines.push(
+      '',
+      '## Permintaan perbaikan',
+      '',
+      note.trim() || '[Tulis perubahan UI yang diinginkan di sini.]',
+      '',
+      '## Batasan pengerjaan',
+      '',
+      '- Baca kode pada path utama, subkomponen, dan logika terkait sebelum mengubah.',
+      '- Pertahankan perilaku yang tidak diminta berubah, tema terang/gelap, teks ID/EN, aksesibilitas, dan test tag.',
+      '- Perbarui katalog preview dan panduan bila tampilan berubah; verifikasi dengan uji terkait.',
+    );
+    return lines.join('\n');
   };
 
   const handleCopyPrompt = async () => {

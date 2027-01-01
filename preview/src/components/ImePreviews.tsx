@@ -169,7 +169,7 @@ export function ImePreview({
       setCursor(16);
       setStatusBanner(null);
     } else if (featureId === 'ime-a2f') {
-      setText('totpgooglea');
+      setText('mfagooglea');
       setCursor(11);
       setStatusBanner(null);
     } else if (featureId === 'ime-suggestions') {
@@ -1326,7 +1326,7 @@ export function ImePreview({
                             ? 'pwda'
                             : key === 'env'
                               ? 'enva'
-                              : 'totpg';
+                              : 'mfag';
                       setText(sample);
                       setCursor(sample.length);
                     }}
@@ -1429,8 +1429,8 @@ export function ImePreview({
           >
             <div>
               {lang === 'id'
-                ? 'Ketik totpa/totpg untuk pelengkapan domain, atau geser bilah OTP (3 kolom/hal) untuk dekripsi lazy halaman sebelah.'
-                : 'Type totpa/totpg for domain autocomplete, or swipe the OTP strip (3 cols/page) to lazy-decrypt the next page.'}
+                ? 'Ketik mfag untuk pelengkapan domain, atau geser bilah OTP (3 kolom/hal) untuk dekripsi lazy halaman sebelah.'
+                : 'Type mfag for domain autocomplete, or swipe the OTP strip (3 cols/page) to lazy-decrypt the next page.'}
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-mono tabular-nums opacity-85">

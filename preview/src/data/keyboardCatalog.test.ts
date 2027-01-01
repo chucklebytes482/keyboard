@@ -17,7 +17,7 @@ test('REPO_INFO targets valid keyboard commit SHA', () => {
 });
 
 test('KEYBOARD_FEATURES metadata is consistent and excludes removed modules', () => {
-  assert.equal(KEYBOARD_FEATURES.length, 16);
+  assert.equal(KEYBOARD_FEATURES.length, 21);
   const ids = new Set<string>();
   const removedPattern = /\b(SymbolUsage|SnipUsage|AutoSpacePolicy|Vxenc)\b|BackupCodec/;
 
@@ -68,10 +68,10 @@ test('screen-backup documents passkey migration and dialog-entry has history pic
   assert.equal(entryDialog.testTags.includes('add_note_button'), false);
 });
 
-test('ime-suggestions and ime-a2f document totp+a-z autocomplete and lazy per-page A2F decryption', () => {
+test('ime-suggestions and ime-a2f document mfa+a-z autocomplete and lazy per-page A2F decryption', () => {
   const suggestions = KEYBOARD_FEATURES.find((f) => f.id === 'ime-suggestions');
   assert.ok(suggestions);
-  assert.match(suggestions.shortDesc, /totp\+huruf a–z/i);
+  assert.match(suggestions.shortDesc, /mfa\+huruf a–z/i);
 
   const a2f = KEYBOARD_FEATURES.find((f) => f.id === 'ime-a2f');
   assert.ok(a2f);
