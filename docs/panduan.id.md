@@ -1,7 +1,6 @@
 ---
 nama: Keyboard
 ringkas: Keyboard Android ringan dengan tombol Ctrl, papan klip, kamus pribadi, kode OTP, dan cadangan terenkripsi di perangkat.
-ikon: ikon.png
 urutan: 1
 ---
 

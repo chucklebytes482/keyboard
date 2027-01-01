@@ -1,7 +1,6 @@
 ---
 nama: Keyboard
 ringkas: A light Android keyboard with a Ctrl key, clipboard history, a personal dictionary, OTP codes, and encrypted local backup.
-ikon: ikon.png
 urutan: 1
 ---
 

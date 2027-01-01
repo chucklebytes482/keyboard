@@ -36,6 +36,4 @@ public/assets/aistudio/
 __pycache__/
 *.pyc
 
-# Preview web
 node_modules/
-preview/dist/

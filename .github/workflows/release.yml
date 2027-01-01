@@ -290,42 +290,14 @@ jobs:
         shell: bash
         run: rm -rf "$RUNNER_TEMP/upload.jks"
 
-  preview-katalog:
+  situs:
     needs: [quality, build-release]
-    name: Preview katalog + situs runee.fun
+    name: Situs runee.fun
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - name: Bangun bundel preview katalog Markdown
-        run: |
-          set -euo pipefail
-          python3 scripts/test_buat_preview_katalog.py
-          python3 scripts/buat_preview_katalog.py --out preview-dist \
-            --repo "${{ github.repository }}" --sha "${{ github.sha }}" --package "runee.fun.keyboard"
-
-      - name: Terbitkan bundel katalog ke preview-dist
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO_FULL: ${{ github.repository }}
-          SOURCE_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          WORK_DIR="$(mktemp -d)"
-          cp -R preview-dist/. "$WORK_DIR/"
-          AUTH_B64=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
-          git -C "$WORK_DIR" init -b preview-dist
-          git -C "$WORK_DIR" config user.name "chucklebytes482"
-          git -C "$WORK_DIR" config user.email "305380196+chucklebytes482@users.noreply.github.com"
-          git -C "$WORK_DIR" add -A
-          git -C "$WORK_DIR" commit -m "Sync preview katalog @ ${SOURCE_SHA:0:7}"
-          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
-          GIT_CONFIG_VALUE_0="Authorization: Basic ${AUTH_B64}" \
-            git -C "$WORK_DIR" push --force "https://github.com/${REPO_FULL}.git" HEAD:refs/heads/preview-dist
-          rm -rf "$WORK_DIR"
-
       - name: Picu pembaruan situs runee.fun
         env:
           GH_TOKEN: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
