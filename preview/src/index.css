@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --studio-bg: #fafafa;
+  --studio-surface: #ffffff;
+  --studio-surface-muted: #f4f4f5;
+  --studio-border: #e5e7eb;
+  --studio-text: #111827;
+  --studio-text-muted: #52525b;
+  --studio-accent: #111827;
+  --studio-accent-contrast: #ffffff;
+  --studio-success: #15803d;
+  --studio-warning: #b45309;
+  --studio-error: #dc2626;
+}
+
+.dark {
+  --studio-bg: #121417;
+  --studio-surface: #181b20;
+  --studio-surface-muted: #22262c;
+  --studio-border: #272a30;
+  --studio-text: #f3f4f6;
+  --studio-text-muted: #9ca3af;
+  --studio-accent: #f3f4f6;
+  --studio-accent-contrast: #121417;
+  --studio-success: #4ade80;
+  --studio-warning: #fbbf24;
+  --studio-error: #f87171;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--studio-bg);
+  color: var(--studio-text);
+  margin: 0;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--studio-text-muted) 30%, transparent);
+  border-radius: 9999px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes pager-hint-next {
+  from { transform: translateX(0); opacity: 0.55; }
+  to { transform: translateX(2.5px); opacity: 0.95; }
+}
+@keyframes pager-hint-prev {
+  from { transform: translateX(0); opacity: 0.55; }
+  to { transform: translateX(-2.5px); opacity: 0.95; }
+}
+.pager-hint-next { animation: pager-hint-next 1s ease-in-out infinite alternate; }
+.pager-hint-prev { animation: pager-hint-prev 1s ease-in-out infinite alternate; }
