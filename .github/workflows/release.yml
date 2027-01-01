@@ -289,3 +289,57 @@ jobs:
         if: always()
         shell: bash
         run: rm -rf "$RUNNER_TEMP/upload.jks"
+
+  preview-screenshot:
+    needs: [quality, build-release]
+    name: Preview screenshot + situs runee.fun
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ambil screenshot emulator dari gate
+        uses: actions/download-artifact@v4
+        with:
+          name: emulator-smoke
+          path: emulator-screenshot
+      - name: Bangun bundel preview screenshot (tanpa klik)
+        run: |
+          set -euo pipefail
+          SHOT=$(find emulator-screenshot -name '*.png' | sort | head -n1)
+          test -n "$SHOT"
+          python3 scripts/test_buat_preview_screenshot.py
+          python3 scripts/buat_preview_screenshot.py --screenshot "$SHOT" --out preview-dist \
+            --repo "${{ github.repository }}" --sha "${{ github.sha }}" --package "runee.fun.keyboard"
+
+      - name: Terbitkan bundel screenshot ke preview-dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_FULL: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          WORK_DIR="$(mktemp -d)"
+          cp -R preview-dist/. "$WORK_DIR/"
+          AUTH_B64=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -C "$WORK_DIR" init -b preview-dist
+          git -C "$WORK_DIR" config user.name "chucklebytes482"
+          git -C "$WORK_DIR" config user.email "305380196+chucklebytes482@users.noreply.github.com"
+          git -C "$WORK_DIR" add -A
+          git -C "$WORK_DIR" commit -m "Sync preview screenshot @ ${SOURCE_SHA:0:7}"
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
+          GIT_CONFIG_VALUE_0="Authorization: Basic ${AUTH_B64}" \
+            git -C "$WORK_DIR" push --force "https://github.com/${REPO_FULL}.git" HEAD:refs/heads/preview-dist
+          rm -rf "$WORK_DIR"
+
+      - name: Picu pembaruan situs runee.fun
+        env:
+          GH_TOKEN: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "PUBLIC_RELEASE_TOKEN belum diset; situs diperbarui lewat release:site."
+            exit 0
+          fi
+          gh workflow run situs.yml -R chucklebytes482/runee_fun --ref main
